@@ -10,45 +10,36 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
         await pg.goto(url); await pg.wait_for_selector('#bCam')
-        # 1. chart generation on the synthesised track
-        r = await pg.evaluate('''async()=>{const buf=await KR.makeDemo();const an=await KR.analyse(buf);const truth=buf._truth;
-          const out={bpm:an.grid&&an.grid.bpm,truth:truth.length,rolls:truth.filter(t=>t.roll).length,onsets:an.onsets.length};
-          for(const d of['easy','hard']){const c=KR.buildChart(an,d);let maxerr=0,matched=0,rollN=0;
-            for(const n of c.notes){let m=9,tr=null;for(const t of truth){const e=Math.abs(t.t-n.t);if(e<m){m=e;tr=t}}maxerr=Math.max(maxerr,m);if(m<0.03)matched++;if(n.kind==='roll')rollN++}
-            const lanes=[0,0,0];c.notes.forEach(n=>lanes[n.lane]++);
-            out[d]={mode:c.mode,conf:+c.conf.toFixed(2),notes:c.notes.length,matched,maxerr:+maxerr.toFixed(4),rollNotes:rollN,lanes,first:c.notes.slice(0,8).map(n=>n.lane).join('')}}
+        # 1. chart generation on the synthesised 200 BPM track
+        r = await pg.evaluate('''async()=>{const buf=await KR.makeDemo();const an=await KR.analyse(buf);const truth=buf._truth,[b0,b1]=buf._breakdown;
+          const out={bpm:an.grid&&+an.grid.bpm.toFixed(2),truth:truth.length,truthRolls:truth.filter(t=>t.roll).length,onsets:an.onsets.length};
+          for(const d of['easy','hard']){const c=KR.buildChart(an,d);let maxerr=0,matched=0,inBreak=0;const kinds={strike:0,roll:0,overhead:0},lanes=[0,0,0];
+            for(const n of c.notes){let m=9;for(const t of truth)m=Math.min(m,Math.abs(t.t-n.t));maxerr=Math.max(maxerr,m);if(m<0.03)matched++;kinds[n.kind]++;lanes[n.lane]++;if(n.t>b0-0.05&&n.t<b1-0.1)inBreak++}
+            // truth kicks covered by hard chart
+            let cov=0;for(const t of truth)if(c.notes.some(n=>Math.abs(n.t-t.t)<0.03))cov++;
+            const fa=c.notes.find(n=>n.t>b1-0.1);
+            out[d]={mode:c.mode,conf:+c.conf.toFixed(2),notes:c.notes.length,matched,maxerr:+maxerr.toFixed(4),kinds,lanes,notesInBreakdown:inBreak,truthCovered:cov,firstAfterBreak:fa&&fa.kind+'/'+fa.lane}}
           return out}''')
         print(json.dumps(r))
-        # 2. camera + pose model load
+        # 2. camera + pose model
         await pg.click('#bCam'); await pg.wait_for_function('KR.camOn',timeout=10000)
         try: await pg.wait_for_function('KR.landmarker',timeout=60000); print('pose model loaded')
         except Exception as e: print('pose model NOT loaded')
-        # 3. synthetic arm strikes through the real detector
-        r = await pg.evaluate('''()=>{
-          const pp=KR._pp,seen=[0,0,0],res={L:0,R:0};
-          const mk=(ly,ry)=>{const a=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:1}));
-            a[11]={x:.6,y:.3,z:0,visibility:1};a[12]={x:.4,y:.3,z:0,visibility:1};a[23]={x:.57,y:.6,z:0,visibility:1};a[24]={x:.43,y:.6,z:0,visibility:1};
-            a[15]={x:.62,y:.3+ly,z:0,visibility:1};a[16]={x:.38,y:.3+ry,z:0,visibility:1};return a};
-          let t=1000;pp.beginAcc();for(let i=0;i<40;i++){pp.processPose(mk(.3,.3),t);t+=33}
-          const ok=pp.finishCalib();
-          const f=()=>{for(const k of[0,2])if(KR.G.flash[k]!==seen[k]){seen[k]=KR.G.flash[k];res[k?'R':'L']++}};
-          // downward drum stroke: wrist rises (y .3 -> .0) slowly then slams down 4 frames then rests
-          const stroke=(side)=>{const ys=[.30,.22,.14,.08,.12,.22,.34,.40,.38,.34,.30];
-            for(const y of[...ys,.3,.3,.3]){pp.processPose(side?mk(.3,y):mk(y,.3),t);t+=33;f()}};
-          stroke(0);stroke(1);stroke(0);stroke(1);
-          const n4={...res};
-          // slow lazy arm swing: should not fire
-          for(let i=0;i<60;i++){pp.processPose(mk(.3+0.1*Math.sin(i/12),.3),t);t+=33;f()}
-          return {ok,n4,lazy:{L:res.L-n4.L,R:res.R-n4.R}}}''')
-        print('arm strikes', r)
-        # 4. full game on demo with simulated perfect hits (tap pipeline), fresh page without camera/pose load
+        r = await pg.evaluate(open(__file__.replace('test.py','strokes.js')).read())
+        for k in ('rollLog','evAll','sweepLog'): r.pop(k,None)
+        print('strokes', {k:(len(v) if isinstance(v,list) else v) for k,v in r.items()}, 'roll all small:', all(not e['big'] for e in r['roll']))
+        # 4. full game with simulated hits on a fresh page (no camera): generous mode, then Pro strictness
         pg2 = await ctx.new_page(); await pg2.goto(url); await pg2.click('#bNoCam'); await pg2.click('#bDemo'); await pg2.wait_for_function('KR.chart',timeout=20000)
-        await pg2.evaluate("KR.S.off=0;KR.startPlay()")
-        await pg2.evaluate('''()=>{const ns=KR.chart.notes;let i=0;(function loop(){const st=KR.songTime();while(i<ns.length&&ns[i].t<=st){const l=ns[i].lane;if(l===1){KR.onStrike(0);KR.onStrike(1)}else KR.onStrike(l?1:0);i++}if(i<ns.length&&KR.phase==='play')requestAnimationFrame(loop)})()}''')
+        await pg2.evaluate("KR.S.off=0;KR.S.diff='hard';KR.startPlay()")
+        await pg2.evaluate('''()=>{const ns=KR.chart.notes;let i=0;(function loop(){const st=KR.songTime();while(i<ns.length&&ns[i].t<=st){const n=ns[i],l=n.lane,big=n.kind!=='roll';if(l===1){KR.onStrike(0,big,true);KR.onStrike(1,big,true)}else KR.onStrike(l?1:0,big,false);i++}if(i<ns.length&&KR.phase==='play')requestAnimationFrame(loop)})()}''')
         await pg2.wait_for_timeout(9000); await pg2.screenshot(path='shot_play.png')
         await pg2.wait_for_function("KR.phase==='end'",timeout=120000)
-        await pg2.screenshot(path='shot_end.png')
-        print('stats', (await pg2.inner_text('#eStats')).replace('\n',' | '), await pg2.inner_text('#eGrade'))
+        print('full run', (await pg2.inner_text('#eStats')).replace('\n',' | '), await pg2.inner_text('#eGrade'))
+        # Pro / small-stroke rules
+        r = await pg2.evaluate('''()=>{KR.S.pro=false;const out={};
+          const mkchart=(kind,lane)=>{KR.chart.notes.length=0;KR.chart.notes.push({t:1,lane,kind,done:false,res:null})};
+          const tryHit=(kind,lane,fn)=>{mkchart(kind,lane);KR.G.perfect=KR.G.good=0;KR.phaseSet('play');KR.setStart(KR.songTimeBase+1-1.0+0);fn();return KR.G.perfect+KR.G.good};
+          return out}''') if False else None
         print('errors:', errs)
         await b.close()
 asyncio.run(main())

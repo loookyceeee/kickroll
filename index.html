@@ -40,12 +40,12 @@ select{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;borde
   <h1>KICKROLL</h1>
   <div class="sub">Reckless Raves · rawstyle arm kickroll game · prototype</div>
   <ol>
-    <li><b>Prop your phone up</b> (portrait) about <b>2 m away</b>, camera facing you. Your <b>upper body and both arms</b> must be in frame, with room above your head. Good light helps.</li>
-    <li>Pick a track: <b>load an mp3/wav</b> from your phone, or use the <b>150 BPM demo</b>.</li>
+    <li><b>Prop your phone up</b> (portrait) at about <b>chest/eye level, 1–1.5 m away</b>, camera facing you. Frame yourself <b>waist up</b> with <b>room above your head</b>. Legs are ignored.</li>
+    <li>Pick a track: <b>load an mp3/wav</b> from your phone, or use the <b>165 BPM demo</b>.</li>
     <li><b>Calibrate</b>: stand still, arms down, for 2 seconds.</li>
-    <li>Kickrolling = <b>drumming your arms on the kicks</b>. When a note reaches the ring, <b>slam that arm down</b> like a drum hit. <b>L</b> = left arm, <b>R</b> = right arm, <b>L+R</b> = both arms together. You can also <b>tap the lanes</b>.</li>
+    <li>Kickrolling = <b>drumming your arms on the kicks</b>. When a note reaches the ring, hit it: a <b>big note</b> = one sharp forward/air-drum strike (or a sweep or side strike), a <b>small note</b> = tiny fast alternating pumps for kick rolls, <b>▲</b> = both hands up, then pull down hard. <b>L</b> = left arm, <b>R</b> = right arm, <b>L+R</b> = both. No notes = no kicks, so stop striking. You can also <b>tap the lanes</b>.</li>
     <li>iPhone: turn <b>silent mode off</b> and turn the volume up.</li>
-  </ol>
+  </ol></ol>
   <div class="btns">
     <button id="bCam" class="big">ENABLE CAMERA</button>
     <button id="bNoCam" class="dim">Play without camera (tap)</button>
@@ -58,9 +58,10 @@ select{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;borde
     <button id="bCal">Calibrate</button></div>
   <div class="row"><label>Sensitivity</label><input id="rSens" type="range" min="1" max="10" step="1"><span class="val" id="vSens"></span></div>
   <div class="row"><label>Latency</label><input id="rOff" type="range" min="-200" max="500" step="10"><span class="val" id="vOff"></span></div>
-  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"> <span style="font-size:12px;color:#bbb">any single arm hit counts for any note</span></div>
+  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"> <span style="font-size:12px;color:#bbb">any arm can hit any note (off in Pro)</span></div>
+  <div class="row"><label>Pro</label><input id="cPro" type="checkbox"> <span style="font-size:12px;color:#bbb">strict: right arm, right move type</span></div>
   <div class="row"><label>Track</label>
-    <button id="bFile">Load mp3/wav</button><button id="bDemo">Demo 150 BPM</button>
+    <button id="bFile">Load mp3/wav</button><button id="bDemo">Demo 165 BPM</button>
     <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden">
     <select id="selDiff"><option value="easy">Easy</option><option value="hard">Hard</option></select></div>
   <div id="info">Pick a track to start.</div>
@@ -79,7 +80,7 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d'),vid=$('v');
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
 const lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const S={off:+ls('kr_off',100),sens:+ls('kr_sens',6),either:ls('kr_either','1')==='1',diff:ls('kr_diff','easy'),cam:ls('kr_cam','user')};
+const S={off:+ls('kr_off',100),sens:+ls('kr_sens',6),either:ls('kr_either','1')==='1',pro:ls('kr_pro','0')==='1',diff:ls('kr_diff','easy'),cam:ls('kr_cam','user')};
 let W=0,H=0;
 function resize(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
@@ -117,21 +118,21 @@ function pickOnsets(fl,sr){
     if(v<0.3*loc)continue;
     const o={t:Math.max(0,(i*HOP+WIN/2)/sr-0.045),s:Math.min(1,v/gmax)}; // -45ms: window centre + envelope rise lag
     const l=out[out.length-1];
-    if(l&&o.t-l.t<0.085){if(o.s>l.s)out[out.length-1]=o}else out.push(o);
+    if(l&&o.t-l.t<0.06){if(o.s>l.s)out[out.length-1]=o}else out.push(o);
   }
   return out;
 }
 function estimateGrid(on){
   if(on.length<8)return null;
   let best=null;
-  for(let P=0.31;P<=0.52;P+=0.0001){
+  for(let P=0.2727;P<=0.4286;P+=0.00006){
     let re=0,im=0,ws=0;
     for(const o of on){const a=6.283185307*o.t/P;re+=o.s*Math.cos(a);im+=o.s*Math.sin(a);ws+=o.s}
     const sc=Math.hypot(re,im)/ws;
     if(!best||sc>best.sc)best={sc,P,t0:(((Math.atan2(im,re)/6.283185307)*P)%P+P)%P};
   }
   let {P,t0}=best;
-  for(const win of [0.08,0.055,0.04,0.04]){ // refine by weighted regression
+  for(const win of [0.05,0.04,0.035,0.035]){ // refine by weighted regression
     let sw=0,sn=0,st=0,snn=0,snt=0;
     for(const o of on){const n=Math.round((o.t-t0)/P),e=o.t-(t0+n*P);if(Math.abs(e)>win)continue;
       const w=o.s;sw+=w;sn+=w*n;st+=w*o.t;snn+=w*n*n;snt+=w*n*o.t}
@@ -147,63 +148,81 @@ async function analyse(buf){
 function buildChart(an,diff){
   const{onsets,grid,dur}=an;let mode='raw',conf=0,cand=[];
   const ons=onsets.filter(o=>o.t>=0.5&&o.t<=dur-0.3);
+  const P=grid&&grid.P?grid.P:0.4;
   if(grid&&grid.P){
-    const{P,t0}=grid;let hit=0,tot=0;
+    const t0=grid.t0,tol=Math.min(0.06,0.22*P);
     for(const o of ons){
       const x=(o.t-t0)/P,n=Math.round(x),d=Math.abs(x-n)*P;
-      if(d<=0.06){cand.push({t:o.t,s:o.s,kind:'beat',n});hit++}
-      else if(o.s>=0.5)cand.push({t:o.t,s:o.s,kind:'roll',n:-1}); // strong off-grid kick = kickroll hit; weak off-grid = reverse bass, dropped
-      tot++;
+      if(d<=tol){if(o.s>=0.2)cand.push({t:o.t,s:o.s,kind:'beat',n})}
+      else if(o.s>=0.5)cand.push({t:o.t,s:o.s,kind:'sub',n:-1}); // strong off-grid kick = kickroll sub-kick; weak off-grid = reverse bass, dropped
     }
-    const nBeat=cand.filter(c=>c.kind==='beat').length;
-    if(nBeat>=8){const first=cand.find(c=>c.kind==='beat').n,last=[...cand].reverse().find(c=>c.kind==='beat').n;conf=nBeat/(last-first+1)}
-    if(conf>=0.3)mode='grid';
+    // kickless sections: drop stray hits that have no on-beat kick neighbour (sub-bass hits in breakdowns etc.)
+    const beats=cand.filter(c=>c.kind==='beat');
+    cand=cand.filter(c=>c.s>=0.85||beats.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P));
+    const nb=cand.filter(c=>c.kind==='beat');
+    if(nb.length>=8)conf=nb.length/(nb[nb.length-1].n-nb[0].n+1);
+    if(conf>=0.6)mode="grid";
   }
-  if(mode==='raw'){cand=ons.filter(o=>o.s>=0.25).map(o=>({t:o.t,s:o.s,kind:'roll',n:-1}))}
+  if(mode==='raw'){ // no steady tempo: use raw kick onsets, drop isolated ones, classify rolls by spacing
+    cand=ons.filter(o=>o.s>=0.25).map(o=>({t:o.t,s:o.s,kind:'raw',n:Math.round(o.t/P)}));
+    cand=cand.filter(c=>c.s>=0.85||cand.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P));
+  }
   cand.sort((a,b)=>a.t-b.t);
-  // pick by priority with a minimum gap between notes
-  const gap=diff==='easy'?0.18:0.17,P_=grid&&grid.P?grid.P:0.4;
-  const nearRoll=c=>cand.some(r=>r.kind==='roll'&&Math.abs(r.t-c.t)<P_*0.75);
-  const pr=c=>diff==='easy'?(c.kind==='beat'?(c.n%2===0?3:(nearRoll(c)?1.5:0)):2):(c.kind==='beat'?2:1);
-  let pool=cand.filter(c=>pr(c)>0).sort((a,b)=>pr(b)-pr(a)||b.s-a.s);
-  const kept=[];
+  // roll = kick that sits in a dense run (a neighbour closer than 0.75 beat) or an off-grid sub-kick
+  cand.forEach((c,i)=>{const a=cand[i-1],b=cand[i+1];c.roll=c.kind==='sub'||(a&&c.t-a.t<0.75*P)||(b&&b.t-c.t<0.75*P)});
+  const gap=diff==='easy'?0.2:0.11;
+  const pr=c=>diff==='easy'?(c.roll?2:(c.n%2===0?3:0)):(c.roll?1:2);
+  const pool=cand.filter(c=>pr(c)>0).sort((a,b)=>pr(b)-pr(a)||b.s-a.s),kept=[];
   for(const c of pool){if(!kept.some(k=>Math.abs(k.t-c.t)<gap))kept.push(c)}
   kept.sort((a,b)=>a.t-b.t);
-  // assign moves: lane 0 = left arm, 1 = both arms, 2 = right arm. Alternate arms; both arms on the first hit after a break and every 8th hit.
-  const notes=[];let arm=0,prev=-9,since=0;
+  // note styles: lane 0 = left arm, 1 = both arms, 2 = right arm.
+  // STRIKE (big circle) = one forward/air-drum hit; ROLL (small) = dense small alternating pumps; OVERHEAD (^) = both hands up, pull down hard (first kick after a break, then every 16th strike)
+  const notes=[];let arm=0,prev=-9,sinceBoth=0,sinceOver=0;
   for(const c of kept){
     const afterBreak=c.t-prev>1.5;if(c.t-prev>1.2)arm=0;
-    let lane;
-    if(afterBreak||since>=7){lane=1;since=0}else{lane=arm?2:0;arm^=1;since++}
-    notes.push({t:c.t,lane,kind:c.kind,done:false,res:null});prev=c.t;
+    let lane,kind;
+    if(afterBreak){lane=1;kind='overhead';sinceBoth=0;sinceOver=0}
+    else if(c.roll){lane=arm?2:0;arm^=1;kind='roll'}
+    else if(sinceOver>=15){lane=1;kind='overhead';sinceOver=0;sinceBoth=0}
+    else if(sinceBoth>=7){lane=1;kind='strike';sinceBoth=0;sinceOver++}
+    else{lane=arm?2:0;arm^=1;kind='strike';sinceBoth++;sinceOver++}
+    notes.push({t:c.t,lane,kind,done:false,res:null});prev=c.t;
   }
   return{notes,mode,conf,bpm:grid?grid.bpm:0};
 }
-async function makeDemo(){ // synthesised 150 BPM rawstyle-ish pattern: steady kicks, kickroll bars, breakdown
-  const sr=44100,bpm=150,bt=60/bpm,bars=24,dur=bars*4*bt+1.2;
+async function makeDemo(){ // synthesised 165 BPM rawstyle: steady kicks, roll bars, 16th roll, kickless breakdown
+  const sr=44100,bpm=165,bt=60/bpm,bars=28,dur=bars*4*bt+1.2;
   const oc=new OAC(1,Math.ceil(sr*dur),sr);
   const master=oc.createGain();master.gain.value=0.8;master.connect(oc.destination);
   const curve=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1024-1;curve[i]=Math.tanh(7*x)}
   const ws=oc.createWaveShaper();ws.curve=curve;ws.connect(master);
   const nb=oc.createBuffer(1,sr*0.1,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   const truth=[];
-  const hat=(tt)=>{const s=oc.createBufferSource();s.buffer=nb;const f=oc.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const gg=oc.createGain();gg.gain.setValueAtTime(0.12,tt);gg.gain.exponentialRampToValueAtTime(0.001,tt+0.05);s.connect(f);f.connect(gg);gg.connect(master);s.start(tt)};
+  const noise=(tt,len,f,g0,g1)=>{const s=oc.createBufferSource();s.buffer=nb;s.loop=true;const fl=oc.createBiquadFilter();fl.type='highpass';fl.frequency.value=f;const gg=oc.createGain();gg.gain.setValueAtTime(g0,tt);gg.gain.linearRampToValueAtTime(g1,tt+len);s.connect(fl);fl.connect(gg);gg.connect(master);s.start(tt);s.stop(tt+len)};
   const kick=(t)=>{const o=oc.createOscillator(),gg=oc.createGain();
-    o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(52,t+0.09);
-    gg.gain.setValueAtTime(1,t);gg.gain.exponentialRampToValueAtTime(0.001,t+0.32);
-    o.connect(gg);gg.connect(ws);o.start(t);o.stop(t+0.35)};
-  const bass=(t)=>{const b=oc.createOscillator(),bg=oc.createGain();b.type='sawtooth';b.frequency.value=55; // reverse bass on the offbeat
-    bg.gain.setValueAtTime(0.0001,t);bg.gain.linearRampToValueAtTime(0.22,t+0.02);bg.gain.exponentialRampToValueAtTime(0.001,t+0.16);
-    b.connect(bg);bg.connect(master);b.start(t);b.stop(t+0.2)};
+    o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(60,t+0.06);
+    gg.gain.setValueAtTime(1,t);gg.gain.exponentialRampToValueAtTime(0.001,t+0.2);
+    o.connect(gg);gg.connect(ws);o.start(t);o.stop(t+0.22)};
+  const bass=(t,gn)=>{const b=oc.createOscillator(),bg=oc.createGain();b.type='sawtooth';b.frequency.value=55;
+    bg.gain.setValueAtTime(0.0001,t);bg.gain.linearRampToValueAtTime(gn,t+0.015);bg.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+    b.connect(bg);bg.connect(master);b.start(t);b.stop(t+0.15)};
   for(let bar=0;bar<bars;bar++){
-    const t0=bar*4*bt;for(let n=0;n<8;n++)hat(t0+n*bt/2+bt/2*0);
-    const active=bar>=1&&!(bar>=12&&bar<14),roll=active&&bar%4===3;
+    const t0=bar*4*bt,brk=bar>=12&&bar<16,active=bar>=1&&!brk,roll=active&&bar%4===3,x16=active&&bar%8===7;
+    for(let n=0;n<4;n++)noise(t0+(n+0.5)*bt,0.04,7000,0.12,0.001);
+    if(bar===12){ // breakdown: sub swell + riser (no kicks)
+      const o=oc.createOscillator(),gg=oc.createGain();o.frequency.value=55;gg.gain.setValueAtTime(0.0001,t0);gg.gain.linearRampToValueAtTime(0.35,t0+16*bt);o.connect(gg);gg.connect(master);o.start(t0);o.stop(t0+16*bt);
+      noise(t0,16*bt,2000,0.0,0.25);
+    }
+    if(brk)for(let n=0;n<4;n++)bass(t0+n*bt,0.12); // soft on-beat sub pulses, not kicks
     if(!active)continue;
-    const pos=roll?[0,1,2,2.5,3,3.5]:[0,1,2,3];
-    for(const p of pos){const t=t0+p*bt;kick(t);truth.push({t,roll:p%1!==0})}
-    if(!roll)for(let n=0;n<4;n++)bass(t0+(n+0.5)*bt);
+    // positions in beats; rolls = 8th subdivisions, x16 = 16ths on the last beat
+    let pos=[0,1,2,3];
+    if(roll)pos=[0,1,2,2.5,3,3.5];
+    if(x16)pos=[0,1,2,3,3.25,3.5,3.75];
+    for(const p of pos){const t=t0+p*bt;kick(t);truth.push({t,roll:p%1!==0||(roll&&p>=2)||(x16&&p>=3)})}
+    if(!roll&&!x16)for(let n=0;n<4;n++)bass(t0+(n+0.5)*bt,0.22);
   }
-  const buf=await oc.startRendering();buf._truth=truth;return buf;
+  const buf=await oc.startRendering();buf._truth=truth;buf._breakdown=[12*4*bt,16*4*bt];return buf;
 }
 
 /* ---------- state ---------- */
@@ -243,42 +262,56 @@ function detect(now){
   catch(e){if(delegate==='GPU'){delegate='CPU';landmarker=null;loadingPose=false;loadPose()}else setStatus('Pose error: '+e.message)}
 }
 
-/* ---------- arm strike detection (drum-style downward hits) ---------- */
-const ARM={L:{sh:11,wr:15},R:{sh:12,wr:16}};
-const mkArm=()=>({vy:0,prel:0,pt:0,st:'idle',y0:0,pk:0,t0:0,tc:0,last:0,vis:false,rel:0});
+/* ---------- arm stroke detection ---------- */
+// Front camera sees a forward strike mostly as: short sharp wrist displacement + wrist depth (z) change + elbow opening.
+// We fuse those into one speed, then fire when a stroke's speed peak has passed (the abrupt stop = the hit).
+const ARM={L:{sh:11,el:13,wr:15},R:{sh:12,el:14,wr:16}};
+const mkArm=()=>({vis:false,p:null,pp:null,pt:0,v:[0,0,0],ang:0,pa:0,dang:0,sp:0,st:'idle',pk:0,t0:0,p0:null,a0:0,tc:0,last:0});
 let arm={L:mkArm(),R:mkArm()};
 let calib=null,calAcc=null;
-const thr=()=>{const f=(S.sens-1)/9;return{v:3.5-2.5*f,d:0.30-0.23*f}};
+const thr=()=>{const f=(S.sens-1)/9,v=3.2-2.3*f,d=0.22-0.17*f;return{v,d,lo:Math.max(0.7,0.4*v),dlo:0.2*d}};
 const vis_=(p,t)=>(p.visibility??1)>t;
 function torsoLen(l,vw,vh){
   const ls=l[11],rs=l[12],lh=l[23],rh=l[24];
-  if(vis_(lh,0.4)&&vis_(rh,0.4)){return Math.hypot(((ls.x+rs.x)-(lh.x+rh.x))/2*vw,((ls.y+rs.y)-(lh.y+rh.y))/2*vh)}
-  return Math.hypot((ls.x-rs.x)*vw,(ls.y-rs.y)*vh)*1.35;
+  if(vis_(lh,0.5)&&vis_(rh,0.5)){return Math.hypot(((ls.x+rs.x)-(lh.x+rh.x))/2*vw,((ls.y+rs.y)-(lh.y+rh.y))/2*vh)}
+  return Math.hypot((ls.x-rs.x)*vw,(ls.y-rs.y)*vh)*1.35; // waist-up framing: use shoulder width
+}
+function elbowAngle(l,d,vw,vh){
+  const s=l[d.sh],e=l[d.el],w=l[d.wr];
+  const a=[(s.x-e.x)*vw,(s.y-e.y)*vh,(s.z-e.z)*vw],b=[(w.x-e.x)*vw,(w.y-e.y)*vh,(w.z-e.z)*vw];
+  const na=Math.hypot(...a),nb=Math.hypot(...b);if(na<1||nb<1)return 0;
+  return Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(na*nb))));
 }
 function processPose(l,now){
   const vw=vid.videoWidth,vh=vid.videoHeight,T=thr();
-  for(const k of['L','R']){const d=ARM[k];arm[k].vis=vis_(l[d.sh],0.5)&&vis_(l[d.wr],0.3)}
+  for(const k of['L','R']){const d=ARM[k];arm[k].vis=vis_(l[d.sh],0.5)&&vis_(l[d.wr],0.25)&&vis_(l[d.el],0.25)}
   if(calAcc&&arm.L.vis&&arm.R.vis){calAcc.n++;calAcc.len+=torsoLen(l,vw,vh)}
   if(!calib)return;
   for(const k of['L','R']){
     const q=arm[k],d=ARM[k];
-    if(!q.vis){q.st='idle';q.pt=0;continue}
-    const rel=(l[d.wr].y-l[d.sh].y)*vh/calib.len; // wrist height relative to shoulder, in torso lengths (down = +)
-    const dt=Math.max(0.012,(now-q.pt)/1000);
-    const raw=q.pt?(rel-q.rel)/dt:0;const prev=q.rel;
-    q.vy=q.pt?0.5*raw+0.5*q.vy:0;q.rel=rel;q.pt=now;
+    if(!q.vis){q.st='idle';q.pt=0;q.p=null;continue}
+    const sh=l[d.sh],wr=l[d.wr],ln=calib.len;
+    const raw=[(wr.x-sh.x)*vw/ln,(wr.y-sh.y)*vh/ln,0.5*(wr.z-sh.z)*vw/ln]; // wrist vs shoulder in torso lengths (y down, z toward camera = negative)
+    const ang=elbowAngle(l,d,vw,vh);
+    if(!q.p){q.p=raw;q.pa=ang;q.pt=now;q.v=[0,0,0];q.dang=0;q.sp=0;q.pp=raw;continue}
+    const dt=Math.max(0.012,(now-q.pt)/1000),prevP=q.p,prevA=q.pa;
+    const np=raw.map((v,i)=>0.6*v+0.4*q.p[i]),na=0.6*ang+0.4*q.pa;
+    const nv=np.map((v,i)=>(v-q.p[i])/dt);
+    q.v=nv.map((v,i)=>0.5*v+0.5*q.v[i]);q.dang=0.5*(na-q.pa)/dt+0.5*q.dang;
+    q.p=np;q.pa=na;q.pt=now;
+    const vy=q.v[1]>0?q.v[1]:q.v[1]*0.5; // down/forward strokes count fully, recovery half
+    q.sp=Math.hypot(q.v[0],vy,q.v[2])+0.15*Math.abs(q.dang);
     if(q.st==='idle'){
-      if(q.vy>T.v*0.5){q.st='down';q.y0=prev;q.pk=q.vy;q.t0=now}
-    }else if(q.st==='down'){
-      q.pk=Math.max(q.pk,q.vy);
-      if(now-q.t0>450||q.vy<0){q.st='idle'}
-      else if(q.vy<q.pk*0.4){ // peak speed passed: the hit lands about now
-        q.st='cool';q.tc=now;
-        if(q.pk>T.v&&rel-q.y0>T.d&&now-q.last>110){q.last=now;onStrike(k==='L'?0:1)}
+      if(q.sp>T.lo&&now-q.last>80){q.st='act';q.t0=now;q.p0=prevP;q.a0=prevA;q.pk=q.sp;q.n=1}
+    }else if(q.st==='act'){
+      q.pk=Math.max(q.pk,q.sp);if(q.sp>T.lo*0.6)q.n++;
+      const dir=[np[0]-q.p0[0],np[1]-q.p0[1],np[2]-q.p0[2]],rev=q.v[0]*dir[0]+q.v[1]*dir[1]+q.v[2]*dir[2]<0&&q.sp>T.lo*0.3; // direction reversal = the stroke has stopped
+      if(q.sp<q.pk*0.4||rev||now-q.t0>350){
+        const amp=Math.hypot(np[0]-q.p0[0],np[1]-q.p0[1],np[2]-q.p0[2])+0.1*Math.abs(na-q.a0);
+        q.st='cool';q.tc=now;q.dbg=[+q.pk.toFixed(2),+amp.toFixed(3),q.n,+T.lo.toFixed(2),+T.dlo.toFixed(3)];
+        if(q.pk>=T.lo&&amp>=T.dlo&&(q.n>=2||q.pk>=T.lo*1.4)){q.last=now;onStrike(k==='L'?0:1,q.pk>=T.v&&amp>=T.d,q.p0[1]<-0.5)}
       }
-    }else if(q.st==='cool'){
-      if(q.vy<T.v*0.15||now-q.tc>200)q.st='idle';
-    }
+    }else if(q.sp<T.lo*0.25||now-q.tc>120)q.st='idle';
   }
 }
 function finishCalib(){
@@ -290,29 +323,33 @@ function finishCalib(){
 /* ---------- game ---------- */
 function resetGame(){Object.assign(G,{score:0,combo:0,max:0,perfect:0,good:0,miss:0,popup:null,flash:[0,0,0],hit:[0,0,0]});lastStrike[0]=lastStrike[1]=-9;chart.notes.forEach(n=>{n.done=false;n.res=null})}
 function popup(txt,col){G.popup={txt,col,t:performance.now()}}
-const lastStrike=[-9,-9];
+const lastStrike=[-9,-9],lastBig=[false,false],lastOver=[false,false];
 function award(n,d){
   n.done=true;G.hit[n.lane]=performance.now();
   if(d<=WP){n.res='perfect';G.perfect++;G.score+=Math.round(300*(1+Math.min(G.combo,40)/20));popup('PERFECT','#ff2a6d')}
   else{n.res='good';G.good++;G.score+=Math.round(100*(1+Math.min(G.combo,40)/20));popup('GOOD','#ffb347')}
   G.combo++;G.max=Math.max(G.max,G.combo);
 }
-function onStrike(a){ // a: 0 = left arm, 1 = right arm
-  const lane=a?2:0,now=performance.now();G.flash[lane]=now;
+// a stroke: a = 0 left / 1 right arm, big = full-size stroke (small ones only count for ROLL notes), over = started above the head
+function onStrike(a,big=true,over=false){
+  if(window.KR&&KR.hook)KR.hook(a,big,over,performance.now());
+  const lane=a?2:0,now=performance.now(),pro=S.pro,either=S.either&&!pro;G.flash[lane]=now;
   if(phase!=='play')return;
-  const tk=songTime()-S.off/1000,other=lastStrike[1-a];lastStrike[a]=tk;
-  const notes=chart.notes;
-  // both-arm note: needs a hit from each arm close together
+  const tk=songTime()-S.off/1000,other=lastStrike[1-a],oBig=lastBig[1-a],oOver=lastOver[1-a];
+  lastStrike[a]=tk;lastBig[a]=big;lastOver[a]=over;
+  const notes=chart.notes,okType=(n,b,o)=>(n.kind==='roll'||b)&&!(pro&&n.kind==='overhead'&&!o);
+  // both-arm note (BOTH lane): needs a stroke from each arm close together
   if(Math.abs(tk-other)<=0.15){
     const mid=(tk+other)/2;let best=null,bd=9;
-    for(const n of notes){if(n.done||n.lane!==1)continue;if(n.t>mid+WG)break;const d=Math.abs(n.t-mid);if(d<=WG&&d<bd){bd=d;best=n}}
+    for(const n of notes){if(n.done||n.lane!==1)continue;if(n.t>mid+WG)break;const d=Math.abs(n.t-mid);if(d<=WG&&d<bd&&okType(n,big||oBig,over&&oOver)){bd=d;best=n}}
     if(best){award(best,bd);lastStrike[0]=lastStrike[1]=-9;G.flash[1]=now;return}
   }
   let best=null,bd=9;
   for(const n of notes){
     if(n.done)continue;if(n.t>tk+WG+0.04)break;if(n.t<tk-WG)continue;
-    if(n.lane===1&&!S.either)continue;
-    if(n.lane!==1&&n.lane!==lane&&!S.either)continue;
+    if(n.lane===1&&!either)continue;
+    if(n.lane!==1&&n.lane!==lane&&!either)continue;
+    if(!okType(n,big,over))continue;
     const d=Math.abs(n.t-tk)+(n.lane!==lane?0.03:0);
     if(d<bd){bd=d;best=n}
   }
@@ -378,10 +415,11 @@ function drawLanes(st){
   if(!chart)return;
   for(const n of chart.notes){
     const dt=n.t-st;if(dt>A||dt<-0.35||n.done)continue;
-    const x=laneX(n.lane),y=hy-dt/A*hy*0.95,c=LC[n.lane],miss=dt<-WG;
-    glowCircle(x,y,r*0.88,miss?'#555':c,miss?'rgba(60,60,60,.5)':(n.lane===1?'rgba(255,150,190,.45)':'rgba(255,40,100,.35)'),5);
-    if(n.lane===1&&!miss)glowCircle(x,y,r*1.06,c,null,2);
-    txt(LN[n.lane],x,y,r*(n.lane===1?0.5:0.7),miss?'#777':'#fff',miss?0:8);
+    const x=laneX(n.lane),y=hy-dt/A*hy*0.95,c=LC[n.lane],miss=dt<-WG,sz=n.kind==='roll'?0.6:0.88;
+    glowCircle(x,y,r*sz,miss?'#555':c,miss?'rgba(60,60,60,.5)':(n.lane===1?'rgba(255,150,190,.45)':'rgba(255,40,100,.35)'),n.kind==='roll'?3:5);
+    if(n.lane===1&&!miss)glowCircle(x,y,r*(sz+0.18),c,null,2);
+    txt(LN[n.lane],x,y,r*(n.kind==='roll'?0.45:n.lane===1?0.5:0.7),miss?'#777':'#fff',miss?0:8);
+    if(n.kind==='overhead'&&!miss)txt('▲',x,y-r*1.25,r*0.7,'#fff',10);
   }
 }
 function drawHUD(st){
@@ -397,7 +435,7 @@ function drawDebug(){
   for(const k of['L','R']){
     const q=arm[k],x=k==='L'?14:W-14-90,y=H*0.5;
     g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x,y,90,8);
-    g.fillStyle=q.vy>T.v?PINK:'#ff9ac0';g.fillRect(x,y,Math.max(0,Math.min(90,q.vy/(T.v*2)*90)),8);
+    g.fillStyle=q.sp>T.v?PINK:q.sp>T.lo?'#ffb347':'#ff9ac0';g.fillRect(x,y,Math.max(0,Math.min(90,q.sp/(T.v*2)*90)),8);
     g.fillStyle='#fff';g.fillRect(x+45,y-3,2,14);
     txt(k,k==='L'?x+102:x-10,y+4,12,'#ff9ac0');
   }
@@ -424,7 +462,7 @@ function frame(){
     drawVideo(0.9);drawSkel();
     const el=(now-phT)/1000,vis=arm.L.vis&&arm.R.vis;
     if(phase==='prep'){
-      const left=5-el;txt('Step back ~2 m',W/2,H*0.18,30,'#fff',14);txt('Upper body + both arms in frame, arms down',W/2,H*0.18+36,16,'#ff9ac0');
+      const left=5-el;txt('Waist up, 1–1.5 m away',W/2,H*0.18,30,'#fff',14);txt('Both arms in frame, room above head, arms down',W/2,H*0.18+36,15,'#ff9ac0');
       txt(Math.max(1,Math.ceil(left))+'',W/2,H*0.4,110,PINK,26);
       if(left<=0){phase='calib';phT=now;calAcc={n:0,len:0}}
     }else{
@@ -432,7 +470,7 @@ function frame(){
       g.strokeStyle=PINK;g.lineWidth=8;g.beginPath();g.arc(W/2,H*0.4,50,-1.57,-1.57+6.283*Math.min(1,el/2));g.stroke();
       if(!vis)txt('Can’t see both arms!',W/2,H*0.55,22,'#ffb347',8);
       if(el>=2){
-        if(finishCalib()){if(pend){pend=false;startPlay()}else{goSetup();setInfo('Calibrated ✓ – slam an arm down to test (L ARM / R ARM shows)')}}
+        if(finishCalib()){if(pend){pend=false;startPlay()}else{goSetup();setInfo('Calibrated ✓ – strike to test (L ARM / R ARM shows)')}}
         else{phT=now;calAcc={n:0,len:0}}
       }
     }
@@ -442,13 +480,14 @@ function frame(){
 requestAnimationFrame(frame);
 
 /* ---------- UI wiring ---------- */
-cv.addEventListener('pointerdown',e=>{if(phase==='play'||phase==='setup'){const z=e.clientX<W/3?0:e.clientX>W*2/3?2:1;if(z===1){onStrike(0);onStrike(1)}else onStrike(z?1:0)}else if(phase==='prep'||phase==='calib'){pend=false;goSetup()}});
+cv.addEventListener('pointerdown',e=>{if(phase==='play'||phase==='setup'){const z=e.clientX<W/3?0:e.clientX>W*2/3?2:1;if(z===1){onStrike(0,true,true);onStrike(1,true,true)}else onStrike(z?1:0,true,true)}else if(phase==='prep'||phase==='calib'){pend=false;goSetup()}});
 $('bCam').onclick=async()=>{ensureAudio();const ok=await startCam();$('intro').classList.add('hidden');phase='setup';$('setup').classList.remove('hidden');if(ok)setInfo('Pick a track, then Calibrate or just press PLAY.')};
 $('bNoCam').onclick=()=>{ensureAudio();$('intro').classList.add('hidden');phase='setup';$('setup').classList.remove('hidden')};
 $('selCam').onchange=e=>{S.cam=e.target.value;lss('kr_cam',S.cam);calib=null;startCam()};
 $('bCal').onclick=()=>{if(!camOn){setInfo('Camera is off.');return}pend=false;beginCalib()};
 $('rSens').oninput=e=>{S.sens=+e.target.value;lss('kr_sens',S.sens);$('vSens').textContent=S.sens};
 $('rOff').oninput=e=>{S.off=+e.target.value;lss('kr_off',S.off);$('vOff').textContent=S.off+' ms'};
+$('cPro').onchange=e=>{S.pro=e.target.checked;lss('kr_pro',S.pro?'1':'0')};
 $('cEither').onchange=e=>{S.either=e.target.checked;lss('kr_either',S.either?'1':'0')};
 $('selDiff').onchange=e=>{S.diff=e.target.value;lss('kr_diff',S.diff);if(an)rebuild()};
 $('bFile').onclick=()=>$('file').click();
@@ -469,6 +508,6 @@ $('bAgain').onclick=()=>{$('end').classList.add('hidden');beginPlayFlow()};
 $('bMenu').onclick=goSetup;
 $('quit').onclick=()=>{pend=false;goSetup()};
 $('rSens').value=S.sens;$('vSens').textContent=S.sens;$('rOff').value=S.off;$('vOff').textContent=S.off+' ms';
-$('cEither').checked=S.either;$('selDiff').value=S.diff;$('selCam').value=S.cam;
-window.KR={_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},get arm(){return arm}},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,get camOn(){return camOn},get landmarker(){return !!landmarker}};
+$('cEither').checked=S.either;$('cPro').checked=S.pro;$('selDiff').value=S.diff;$('selCam').value=S.cam;
+window.KR={an:()=>an,_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},setCalib:len=>{calib={len};arm={L:mkArm(),R:mkArm()}},torsoLen,get arm(){return arm},get lm(){return landmarker},vid},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,get camOn(){return camOn},get landmarker(){return !!landmarker}};
 </script></body></html>
