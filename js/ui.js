@@ -61,9 +61,9 @@ function startPlay(){
   ensureAudio();resetGame();coachBuild(chart.notes,chart.beat||0.375,chart.t0||0);
   src=actx.createBufferSource();src.buffer=song;src.connect(actx.destination);
   startCtx=actx.currentTime+3.2;src.start(startCtx);
-  chartEnd=(chart.notes.length?chart.notes[chart.notes.length-1].t:0)+1.8;
+  chartEnd=Math.max((chart.notes.length?chart.notes[chart.notes.length-1].t:0)+1.8,(song.duration||0)-0.4); // always play the whole clip
   V.lastSect='';phase='play';$('menu').classList.add('hidden');
-  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+  keepAwake();
 }
 function endGame(){
   stopAudio();phase='end';
@@ -84,16 +84,28 @@ function endGame(){
   FX.flash=0.4;burst(W/2,H*0.3,'#ffd23f',40,420,1.2);void k;
   MENU.notes||menuNotes();coachBuild(MENU.notes,MENU.beat,1);
 }
+/* keep the screen awake: phones auto-lock after ~30 s without touches, which stops the song (camera play has no touches) */
+let wl=null,nsVid=null;
+function keepAwake(){
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null})}).catch(()=>{})}catch(e){}
+  try{if(!nsVid){const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
+    if(c.captureStream){const st=c.captureStream(5);setInterval(()=>{x.fillStyle=Math.random()<.5?'#000':'#020202';x.fillRect(0,0,16,16)},200);
+      const v=document.createElement('video');v.setAttribute('playsinline','');v.muted=true;v.loop=true;v.srcObject=st;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(v);nsVid=v}}
+    if(nsVid)nsVid.play().catch(()=>{})}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase==='play'){keepAwake();if(actx&&actx.state!=='running')actx.resume()}});
+let quitArm=0;
 /* input */
 cv.addEventListener('pointerdown',e=>{
   if(phase==='play'){
-    if(e.clientX>W-48&&e.clientY<48){stopAudio();enterMenu();return}
+    if(e.clientX>W-52&&e.clientY<52){ // quit needs a double tap so a stray tap in the corner can't end the song
+      if(performance.now()-quitArm<1800){stopAudio();enterMenu();return}quitArm=performance.now();toast('Tap ✕ again to quit',1600);return}
     if(camOn&&e.clientX>=PV.x&&e.clientX<=PV.x+(S.cpv?PV.w:40)&&e.clientY>=PV.y&&e.clientY<=PV.y+(S.cpv?PV.h:40)){S.cpv=!S.cpv;lss('kr_cpv',S.cpv?'1':'0');$('cCpv').checked=S.cpv;return}
     const z=e.clientX<W/3?0:e.clientX>W*2/3?2:1;
     if(z===1){onStrike(0,true,true);onStrike(1,true,true)}else onStrike(z?1:0,true,true);
   }else if(phase==='prep'||phase==='calib'){pend=false;enterMenu()}
 });
-$('bStart').onclick=()=>{ensureAudio();enterMenu()};
+$('bStart').onclick=()=>{ensureAudio();keepAwake();enterMenu()};
 $('bPlay').onclick=beginPlayFlow;
 $('bCam').onclick=async()=>{
   ensureAudio();
@@ -126,4 +138,4 @@ $('cEither').checked=S.either;$('cPro').checked=S.pro;$('selCam').value=S.cam;$(
 fetch('assets/blow.mp3').then(r=>r.ok?r.arrayBuffer():null).then(ab=>{window._blowAB=ab}).catch(()=>{});
 menuNotes();coachBuild(MENU.notes,MENU.beat,1);
 requestAnimationFrame(frame);
-window.KR={seek:t=>{startCtx=actx.currentTime-t},an:()=>an,_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},setCalib:len=>{calib={len};arm={L:mkArm(),R:mkArm()}},torsoLen,get arm(){return arm},get lm(){return landmarker},vid},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,pickSong,enterMenu,beginPlayFlow,SONGS,FX,Coach,get camOn(){return camOn},get landmarker(){return !!landmarker}};
+window.KR={get _actx(){return actx},seek:t=>{startCtx=actx.currentTime-t},an:()=>an,_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},setCalib:len=>{calib={len};arm={L:mkArm(),R:mkArm()}},torsoLen,get arm(){return arm},get lm(){return landmarker},vid},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,pickSong,enterMenu,beginPlayFlow,SONGS,FX,Coach,get camOn(){return camOn},get landmarker(){return !!landmarker}};
