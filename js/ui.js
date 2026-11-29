@@ -1,0 +1,129 @@
+/* ---------- flow + UI wiring ---------- */
+'use strict';
+function setStatus(t){if(t)toast(t,4000)}
+let toastT=0;function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms||2200)}
+function setInfo(t){$('info').textContent=t}
+const SONGS=[
+  {id:'blow',title:'Blow Your Head Off',artist:'Infliction',ic:'💀',cls:'',meta:'160 BPM · hand-choreographed · ★★★★',badge:'FEATURED',src:'assets/blow.mp3',chart:'blow'},
+  {id:'demo',title:'Demo Kickroll',artist:'built-in practice track',ic:'🥁',cls:'demo',meta:'165 BPM · auto-chart · ★★'},
+  {id:'own',title:'Load your own track',artist:'mp3 / wav / m4a from your phone',ic:'📂',cls:'own',meta:'rawstyle works best (140–220 BPM) · auto-chart'}
+];
+let selSong=SONGS[0],an=null,songName='',blowBuf=null,loading=false;
+function renderSongs(){
+  const el=$('songs');el.innerHTML='';
+  for(const s of SONGS){
+    const b=document.createElement('button');b.className='song '+s.cls+(s===selSong?' sel':'');
+    b.innerHTML=`<div class="ic">${s.ic}</div><div><div class="t">${s.title}</div><div class="a">${s.artist}</div><div class="meta">${s.meta}</div></div>${s.badge?`<div class="badge">${s.badge}</div>`:''}`;
+    b.onclick=()=>pickSong(s);el.appendChild(b);
+  }
+  $('diffRow').classList.toggle('hidden',selSong.chart?true:false);
+  document.querySelectorAll('#diffRow button').forEach(b=>b.classList.toggle('on',b.dataset.d===S.diff));
+}
+function enterMenu(){
+  stopAudio();phase='menu';$('title').classList.add('hidden');$('end').classList.add('hidden');$('menu').classList.remove('hidden');
+  MENU.notes||menuNotes();coachBuild(MENU.notes,MENU.beat,1);renderSongs();calAcc=null;
+  if(!chart&&!loading)pickSong(selSong,true);
+}
+async function pickSong(s,quiet){
+  selSong=s;renderSongs();
+  if(s.id==='own'){$('file').click();return}
+  if(loading)return;loading=true;setInfo('Loading '+s.title+'…');
+  try{
+    ensureAudio();
+    if(s.id==='blow'){
+      if(!blowBuf){const r=await fetch(s.src);if(!r.ok)throw new Error('mp3 '+r.status);const ab=await r.arrayBuffer();blowBuf=await new Promise((res,rej)=>actx.decodeAudioData(ab,res,rej))}
+      const c=JSON.parse(JSON.stringify(CHARTS.blow));
+      song=blowBuf;songName=s.title;an=null;chart=Object.assign(c,{mode:'grid',beat:c.beat,t0:c.t0});
+      chart.notes.forEach(n=>{n.done=false;n.res=null});curSong=s;
+      setInfo(`${s.title} · ${chart.bpm} BPM · ${chart.notes.length} moves (hand-choreographed)`);
+    }else if(s.id==='demo'){
+      await loadSong(await makeDemo(),'Demo Kickroll');curSong=s;
+    }
+  }catch(e){setInfo('Could not load: '+e.message);if(!quiet)toast('Load failed: '+e.message)}
+  loading=false;
+}
+function rebuild(){
+  chart=buildChart(an,S.diff);
+  setInfo(`${songName}: ${chart.mode==='grid'?chart.bpm.toFixed(1)+' BPM':'no steady tempo — using raw kicks'} · ${chart.notes.length} moves (${S.diff})`);
+}
+async function loadSong(buf,name){
+  song=buf;songName=name;setInfo('Analysing kicks…');await new Promise(r=>setTimeout(r,30));
+  try{an=await analyse(buf);rebuild();if(!chart.notes.length)setInfo(name+': found no kicks. Try another track.')}catch(e){setInfo('Analysis failed: '+e.message)}
+}
+function stopAudio(){try{if(src){src.onended=null;src.stop()}}catch(e){}src=null}
+function beginCalib(){phase='prep';phT=performance.now();calAcc=null;$('menu').classList.add('hidden');$('mSet').classList.add('hidden')}
+function beginPlayFlow(){
+  if(!chart||!song){setInfo('Pick a track first.');return}
+  $('menu').classList.add('hidden');$('end').classList.add('hidden');
+  if(camOn&&landmarker&&!calib){pend=true;beginCalib()}else startPlay();
+}
+function startPlay(){
+  ensureAudio();resetGame();coachBuild(chart.notes,chart.beat||0.375,chart.t0||0);
+  src=actx.createBufferSource();src.buffer=song;src.connect(actx.destination);
+  startCtx=actx.currentTime+3.2;src.start(startCtx);
+  chartEnd=(chart.notes.length?chart.notes[chart.notes.length-1].t:0)+1.8;
+  V.lastSect='';phase='play';$('menu').classList.add('hidden');
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+}
+function endGame(){
+  stopAudio();phase='end';
+  const f=starFrac(),n=Math.max(1,starsOf(f)),tot=chart.notes.length||1,acc=(G.perfect+0.7*G.yeah+0.4*G.good)/tot*100;
+  const gr=f>=0.93?'S':f>=0.8?'A':f>=0.62?'B':f>=0.4?'C':'D';
+  $('eTitle').textContent=songName||'';
+  $('eStars').innerHTML=[0,1,2,3,4].map(i=>`<span class="star ${i<starsOf(f)?'':'off'}" data-i="${i}">★</span>`).join('');
+  $('eGrade').textContent=gr;
+  const key='kr_best_'+(curSong?curSong.id:'x');const best=+ls(key,0);let note='';
+  if(G.score>best){lss(key,G.score);note=best?'NEW BEST!':'First clear!'}else note='Best: '+best.toLocaleString();
+  if(G.goldAll)note+=` · Gold moves ${G.goldHit}/${G.goldAll}`;
+  $('eNote').textContent=note+(f>=0.93?' · SUPERSTAR':'');
+  $('eGrid').innerHTML=[['Perfect',G.perfect],['Yeah',G.yeah],['Good',G.good],['X',G.miss],['Combo',G.max],['Acc',acc.toFixed(0)+'%'],['Moves',tot],['Stars',starsOf(f)+'/5']].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');
+  let k=0;const sc=document.getElementById('eScore'),target=G.score,t0=performance.now();
+  const tick=()=>{const p=Math.min(1,(performance.now()-t0)/1200);sc.textContent=Math.round(target*(1-Math.pow(1-p,3))).toLocaleString();if(p<1&&phase==='end')requestAnimationFrame(tick)};tick();
+  $('end').classList.remove('hidden');void n;
+  document.querySelectorAll('#eStars .star:not(.off)').forEach((el,i)=>setTimeout(()=>el.classList.add('on'),300+i*260));
+  FX.flash=0.4;burst(W/2,H*0.3,'#ffd23f',40,420,1.2);void k;
+  MENU.notes||menuNotes();coachBuild(MENU.notes,MENU.beat,1);
+}
+/* input */
+cv.addEventListener('pointerdown',e=>{
+  if(phase==='play'){
+    if(e.clientX>W-48&&e.clientY<48){stopAudio();enterMenu();return}
+    if(camOn&&e.clientX>=PV.x&&e.clientX<=PV.x+(S.cpv?PV.w:40)&&e.clientY>=PV.y&&e.clientY<=PV.y+(S.cpv?PV.h:40)){S.cpv=!S.cpv;lss('kr_cpv',S.cpv?'1':'0');$('cCpv').checked=S.cpv;return}
+    const z=e.clientX<W/3?0:e.clientX>W*2/3?2:1;
+    if(z===1){onStrike(0,true,true);onStrike(1,true,true)}else onStrike(z?1:0,true,true);
+  }else if(phase==='prep'||phase==='calib'){pend=false;enterMenu()}
+});
+$('bStart').onclick=()=>{ensureAudio();enterMenu()};
+$('bPlay').onclick=beginPlayFlow;
+$('bCam').onclick=async()=>{
+  ensureAudio();
+  if(camOn){camOn=false;if(stream)stream.getTracks().forEach(t=>t.stop());$('bCam').textContent='📷 Camera off';$('bCam').classList.remove('on');toast('Camera off — tap mode');return}
+  const ok=await startCam();$('bCam').textContent=ok?'📷 Camera on':'📷 Camera off';$('bCam').classList.toggle('on',ok);if(ok)toast('Camera on — loading pose model…');
+};
+$('bSet').onclick=()=>$('mSet').classList.remove('hidden');
+$('bSetClose').onclick=()=>$('mSet').classList.add('hidden');
+$('bHelp').onclick=()=>$('mHelp').classList.remove('hidden');
+$('bHelpClose').onclick=()=>$('mHelp').classList.add('hidden');
+$('bCal').onclick=()=>{if(!camOn){toast('Turn the camera on first');return}pend=false;beginCalib()};
+$('selCam').onchange=e=>{S.cam=e.target.value;lss('kr_cam',S.cam);calib=null;if(camOn)startCam()};
+$('rSens').oninput=e=>{S.sens=+e.target.value;lss('kr_sens',S.sens);$('vSens').textContent=S.sens};
+$('rOff').oninput=e=>{S.off=+e.target.value;lss('kr_off',S.off);$('vOff').textContent=S.off+' ms'};
+$('cPro').onchange=e=>{S.pro=e.target.checked;lss('kr_pro',S.pro?'1':'0')};
+$('cEither').onchange=e=>{S.either=e.target.checked;lss('kr_either',S.either?'1':'0')};
+$('cCpv').onchange=e=>{S.cpv=e.target.checked;lss('kr_cpv',S.cpv?'1':'0')};
+$('cFx').onchange=e=>{S.fx=e.target.checked?'reduced':'full';lss('kr_fx',S.fx)};
+document.querySelectorAll('#diffRow button').forEach(b=>b.onclick=()=>{S.diff=b.dataset.d;lss('kr_diff',S.diff);renderSongs();if(an)rebuild()});
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;ensureAudio();setInfo('Decoding '+f.name+'…');
+  try{const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>actx.decodeAudioData(ab,res,rej));selSong=SONGS[2];curSong=SONGS[2];renderSongs();$('diffRow').classList.remove('hidden');await loadSong(buf,f.name.replace(/\.[^.]+$/,''))}
+  catch(err){setInfo('Could not decode that file (try mp3/wav).')}
+};
+$('bAgain').onclick=()=>{$('end').classList.add('hidden');beginPlayFlow()};
+$('bMenu').onclick=enterMenu;
+$('rSens').value=S.sens;$('vSens').textContent=S.sens;$('rOff').value=S.off;$('vOff').textContent=S.off+' ms';
+$('cEither').checked=S.either;$('cPro').checked=S.pro;$('selCam').value=S.cam;$('cCpv').checked=S.cpv;$('cFx').checked=S.fx==='reduced';
+// start fetching the featured mp3 straight away so it's ready when you tap play
+fetch('assets/blow.mp3').then(r=>r.ok?r.arrayBuffer():null).then(ab=>{window._blowAB=ab}).catch(()=>{});
+menuNotes();coachBuild(MENU.notes,MENU.beat,1);
+requestAnimationFrame(frame);
+window.KR={seek:t=>{startCtx=actx.currentTime-t},an:()=>an,_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},setCalib:len=>{calib={len};arm={L:mkArm(),R:mkArm()}},torsoLen,get arm(){return arm},get lm(){return landmarker},vid},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,pickSong,enterMenu,beginPlayFlow,SONGS,FX,Coach,get camOn(){return camOn},get landmarker(){return !!landmarker}};

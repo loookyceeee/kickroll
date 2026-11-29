@@ -1,513 +1,137 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#05010a">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>KICKROLL · Reckless Raves</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#05010a;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
-.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88);text-align:center;overflow-y:auto;touch-action:pan-y}
 .hidden{display:none!important}
-h1{margin:0;font-size:46px;letter-spacing:6px;color:#ff2a6d;text-shadow:0 0 12px #ff2a6d,0 0 32px #ff003c}
-.sub{color:#ff7aa8;margin:4px 0 14px;font-size:14px}
-ol{text-align:left;max-width:420px;padding-left:22px;margin:0 0 16px;font-size:15px;line-height:1.4;color:#ddd}
-ol b{color:#ff4d8d}
-button,.btn{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;border-radius:10px;padding:10px 14px;box-shadow:0 0 10px #ff2a6d66;cursor:pointer;touch-action:manipulation}
-button.big{font-size:20px;font-weight:700;letter-spacing:2px;padding:14px 26px;background:#ff2a6d;box-shadow:0 0 20px #ff2a6d}
-button.dim{border-color:#664;box-shadow:none;color:#bbb}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));text-align:center;touch-action:pan-y}
+button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation;border:0;background:none}
 button:active{transform:scale(.97)}
-#setup{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(0,0,0,.86);border-top:2px solid #ff2a6d;box-shadow:0 -4px 24px #ff2a6d55;touch-action:pan-y}
-.row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:14px;flex-wrap:wrap}
-.row label{min-width:92px;color:#ff9ac0}
+.logo{font-style:italic;font-weight:900;letter-spacing:3px;line-height:.9;background:linear-gradient(95deg,#19f0ff,#ff2a6d 55%,#ff1f3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ff2a6daa)}
+.tag{color:#ff9ac0;font-size:12px;letter-spacing:4px;font-weight:700;text-transform:uppercase}
+.cta{font-size:20px;font-weight:900;letter-spacing:3px;padding:16px 34px;border-radius:40px;background:linear-gradient(95deg,#ff2a6d,#ff1f3d);box-shadow:0 0 28px #ff2a6dbb,inset 0 0 0 2px #ffffff55;text-transform:uppercase}
+.cta.sm{font-size:16px;padding:12px 26px}
+.ghost{padding:11px 16px;border-radius:30px;border:2px solid #ff2a6d88;background:#18000a99;font-size:14px;font-weight:700}
+.ghost.on{border-color:#19f0ff;box-shadow:0 0 14px #19f0ff66}
+#title{justify-content:flex-end;gap:12px;background:linear-gradient(180deg,#05010a00 35%,#05010acc 75%)}
+#title .logo{font-size:min(17vw,76px)}
+#title p{max-width:360px;margin:0 0 6px;color:#e8d0dc;font-size:14px;line-height:1.4}
+#menu{position:fixed;left:0;right:0;bottom:0;max-height:62vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0a0214cc,#05010aee 30%);border-top:2px solid #ff2a6d;box-shadow:0 -6px 30px #ff2a6d44;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px 12px calc(10px + env(safe-area-inset-bottom));touch-action:pan-y}
+#menuTop{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}
+#menuTop .logo{font-size:24px}
+#songs{overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:2px 1px 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.song{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:16px;background:linear-gradient(95deg,#1d0630,#12031e);border:2px solid #ffffff18;width:100%}
+.song .ic{flex:0 0 46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(135deg,#ff2a6d,#7a0a5a);box-shadow:0 0 14px #ff2a6d77}
+.song.demo .ic{background:linear-gradient(135deg,#19f0ff,#2a5aff)}
+.song.own .ic{background:linear-gradient(135deg,#ffd23f,#ff7a1f)}
+.song .t{font-weight:900;font-size:16px;line-height:1.15}.song .a{font-size:12px;color:#d9a8c0}
+.song .meta{font-size:11px;color:#19f0ff;margin-top:3px;letter-spacing:.5px}
+.song.sel{border-color:#ff2a6d;box-shadow:0 0 18px #ff2a6d88,inset 0 0 22px #ff2a6d22;background:linear-gradient(95deg,#3a0a44,#1d0630)}
+.song .badge{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:1.5px;padding:4px 8px;border-radius:20px;background:#ffd23f;color:#2a0a00;white-space:nowrap}
+#menuRow{display:flex;gap:8px;align-items:center;margin-top:6px}
+#menuRow .cta{flex:1}
+#diffRow{display:flex;gap:6px;align-items:center;font-size:12px;color:#ffb3cf;margin:2px 2px 4px}
+#info{font-size:12px;color:#ffb3cf;min-height:16px;margin:2px 2px 0;text-align:left}
+.seg{display:flex;border-radius:20px;overflow:hidden;border:2px solid #ff2a6d88}
+.seg button{padding:5px 14px;font-weight:800;font-size:12px;background:#18000a99}.seg button.on{background:#ff2a6d}
+.modal{position:fixed;inset:0;background:#05010aee;display:flex;align-items:flex-end;justify-content:center;z-index:20;touch-action:pan-y}
+.sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,#1a0526,#0a0214);border-radius:22px 22px 0 0;border:2px solid #ff2a6d88;border-bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sheet h2{margin:0 0 10px;font-size:20px;letter-spacing:2px;font-style:italic}
+.row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;flex-wrap:wrap;text-align:left}
+.row label{min-width:96px;color:#ff9ac0;font-weight:700}
 .row input[type=range]{flex:1;min-width:120px;accent-color:#ff2a6d}
-.row .val{min-width:52px;text-align:right;color:#fff}
-select{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;border-radius:8px;padding:7px}
-#info{font-size:13px;color:#ffb3cf;min-height:18px;margin:4px 0 8px}
-#status{position:fixed;left:0;right:0;top:calc(6px + env(safe-area-inset-top));text-align:center;font-size:13px;color:#ff9ac0;pointer-events:none;text-shadow:0 0 6px #000}
-#quit{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));padding:4px 10px;font-size:16px;z-index:5}
-.stats{font-size:18px;line-height:1.7;margin:10px 0 16px}
-.grade{font-size:90px;font-weight:900;color:#ff2a6d;text-shadow:0 0 18px #ff2a6d,0 0 40px #ff003c;line-height:1}
-.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row .val{min-width:56px;text-align:right}
+.row small{color:#c9a0b4;font-size:11px;flex-basis:100%}
+select{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;border-radius:10px;padding:7px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#ff2a6d}
+.help ol{text-align:left;padding-left:20px;margin:0 0 14px;font-size:14px;line-height:1.45;color:#eed}
+.help b{color:#ff6fa1}.help .c{color:#19f0ff;font-weight:800}
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:92vw;background:#18000acc;border:2px solid #ff2a6d;border-radius:22px;padding:7px 16px;font-size:13px;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}
+#end{justify-content:center;background:radial-gradient(circle at 50% 30%,#3a0a3ecc,#05010af0 75%);gap:6px;overflow-y:auto}
+#end .st{display:flex;gap:6px;margin:6px 0 2px}
+.star{font-size:min(15vw,66px);color:#ffffff22;transform:scale(.2);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
+.star.on{color:#ffd23f;text-shadow:0 0 22px #ffd23f;transform:scale(1);opacity:1}
+.star.off{transform:scale(1);opacity:1}
+#eGrade{font-size:min(30vw,130px);font-weight:900;font-style:italic;line-height:1;background:linear-gradient(180deg,#fff,#ffd23f 50%,#ff2a6d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #ff2a6d)}
+#eTitle{font-weight:900;font-size:15px;color:#ff9ac0;letter-spacing:2px;text-transform:uppercase}
+#eScore{font-size:44px;font-weight:900}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;width:min(100%,420px)}
+.grid div{background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:8px 2px}
+.grid b{display:block;font-size:20px}.grid span{font-size:10px;letter-spacing:1px;color:#ff9ac0;text-transform:uppercase}
+#eNote{font-size:13px;color:#19f0ff;min-height:18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 </style></head><body>
 <canvas id="c"></canvas>
 <video id="v" playsinline muted autoplay></video>
-<div id="status"></div>
-<button id="quit" class="hidden">✕</button>
+<div id="toast"></div>
 
-<div id="intro" class="ov">
-  <h1>KICKROLL</h1>
-  <div class="sub">Reckless Raves · rawstyle arm kickroll game · prototype</div>
+<div id="title" class="ov">
+  <div class="tag">Reckless Raves presents</div>
+  <div class="logo">KICK<br>ROLL</div>
+  <div class="tag" style="color:#19f0ff">hardstyle arm-dance game</div>
+  <p>Copy the coach. Hit the moves on the kicks. Your phone camera sees your arms.</p>
+  <button id="bStart" class="cta">Tap to start</button>
+</div>
+
+<div id="menu" class="hidden">
+  <div id="menuTop"><div class="logo">KICKROLL</div>
+    <div style="display:flex;gap:6px"><button id="bHelp" class="ghost">How to play</button><button id="bSet" class="ghost">⚙</button></div></div>
+  <div id="songs"></div>
+  <div id="diffRow" class="hidden"><span>Auto-chart difficulty</span><div class="seg"><button data-d="easy">Easy</button><button data-d="hard">Hard</button></div></div>
+  <div id="info">Pick a track.</div>
+  <div id="menuRow"><button id="bCam" class="ghost">📷 Camera off</button><button id="bPlay" class="cta sm">▶ Play</button></div>
+  <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden">
+</div>
+
+<div id="mSet" class="modal hidden"><div class="sheet">
+  <h2>SETTINGS</h2>
+  <div class="row"><label>Camera</label><select id="selCam"><option value="user">Front (mirrored)</option><option value="environment">Rear</option></select><button id="bCal" class="ghost">Calibrate</button></div>
+  <div class="row"><label>Sensitivity</label><input id="rSens" type="range" min="1" max="10" step="1"><span class="val" id="vSens"></span><small>Higher = smaller arm movements count as strikes.</small></div>
+  <div class="row"><label>Latency</label><input id="rOff" type="range" min="-200" max="500" step="10"><span class="val" id="vOff"></span><small>If your hits land early/late, nudge this.</small></div>
+  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"><small>Roll notes: any hand can hit any note (off in Pro). Steady kicks: one arm alone earns GOOD at most.</small></div>
+  <div class="row"><label>Pro</label><input id="cPro" type="checkbox"><small>Strict: right hand on every roll note, both arms together on steady kicks, correct up/down.</small></div>
+  <div class="row"><label>Camera corner</label><input id="cCpv" type="checkbox"><small>Small camera preview with skeleton in the corner (tap it in-game to toggle).</small></div>
+  <div class="row"><label>Reduce flashing</label><input id="cFx" type="checkbox"><small>Turns off strobe and screen shake.</small></div>
+  <div class="btns"><button id="bSetClose" class="cta sm">Done</button></div>
+</div></div>
+
+<div id="mHelp" class="modal hidden"><div class="sheet help">
+  <h2>HOW TO PLAY</h2>
   <ol>
-    <li><b>Prop your phone up</b> (portrait) at about <b>chest/eye level, 1–1.5 m away</b>, camera facing you. Frame yourself <b>waist up</b> with <b>room above your head</b>. Legs are ignored.</li>
-    <li>Pick a track: <b>load an mp3/wav</b> from your phone, or use the <b>165 BPM demo</b>.</li>
-    <li><b>Calibrate</b>: stand still, arms down, for 2 seconds.</li>
-    <li>Kickrolling = <b>drumming your arms on the kicks</b>. When a note reaches the ring, hit it: a <b>big note</b> = one sharp forward/air-drum strike (or a sweep or side strike), a <b>small note</b> = tiny fast alternating pumps for kick rolls, <b>▲</b> = both hands up, then pull down hard. <b>L</b> = left arm, <b>R</b> = right arm, <b>L+R</b> = both. No notes = no kicks, so stop striking. You can also <b>tap the lanes</b>.</li>
-    <li>iPhone: turn <b>silent mode off</b> and turn the volume up.</li>
-  </ol></ol>
-  <div class="btns">
-    <button id="bCam" class="big">ENABLE CAMERA</button>
-    <button id="bNoCam" class="dim">Play without camera (tap)</button>
-  </div>
-</div>
-
-<div id="setup" class="hidden">
-  <div class="row"><label>Camera</label>
-    <select id="selCam"><option value="user">Front (mirrored)</option><option value="environment">Rear</option></select>
-    <button id="bCal">Calibrate</button></div>
-  <div class="row"><label>Sensitivity</label><input id="rSens" type="range" min="1" max="10" step="1"><span class="val" id="vSens"></span></div>
-  <div class="row"><label>Latency</label><input id="rOff" type="range" min="-200" max="500" step="10"><span class="val" id="vOff"></span></div>
-  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"> <span style="font-size:12px;color:#bbb">any arm can hit any note (off in Pro)</span></div>
-  <div class="row"><label>Pro</label><input id="cPro" type="checkbox"> <span style="font-size:12px;color:#bbb">strict: right arm, right move type</span></div>
-  <div class="row"><label>Track</label>
-    <button id="bFile">Load mp3/wav</button><button id="bDemo">Demo 165 BPM</button>
-    <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden">
-    <select id="selDiff"><option value="easy">Easy</option><option value="hard">Hard</option></select></div>
-  <div id="info">Pick a track to start.</div>
-  <div class="btns"><button id="bPlay" class="big">PLAY</button></div>
-</div>
+   <li><b>Prop your phone up</b> at chest height, 1–1.5 m away, camera on you. Frame yourself <b>waist up</b> with room above your head. Turn the camera on, then calibrate (arms down, hold still).</li>
+   <li><b>Copy the coach.</b> The move cards scroll in from the right; hit each one when it reaches the cyan box.</li>
+   <li><span class="c">Steady kicks = BOTH arms together</span> — both up on the ▲ card, both down on the ▼ card, alternating on each kick.</li>
+   <li><span class="c">Kick rolls = fast hand to hand</span> — the small <b>L</b> / <b>R</b> dots: left, right, left, right on every roll kick, small quick pumps.</li>
+   <li><b>Gold cards ★</b> are worth double. The orange overhead card = both hands up high, then slam down on the kick.</li>
+   <li>No cards = no kicks. Breathe, nod your head, wait for the drop.</li>
+   <li>No camera? Tap the screen: left side = left arm, right side = right arm, middle = both.</li>
+   <li>iPhone: turn <b>silent mode off</b> and turn the volume up.</li>
+  </ol>
+  <div class="btns"><button id="bHelpClose" class="cta sm">Got it</button></div>
+</div></div>
 
 <div id="end" class="ov hidden">
-  <div class="grade" id="eGrade">A</div>
-  <div class="stats" id="eStats"></div>
-  <div class="btns"><button id="bAgain" class="big">AGAIN</button><button id="bMenu" class="dim">Menu</button></div>
+  <div id="eTitle"></div>
+  <div class="st" id="eStars"></div>
+  <div id="eGrade">A</div>
+  <div id="eScore">0</div>
+  <div class="grid" id="eGrid"></div>
+  <div id="eNote"></div>
+  <div class="btns"><button id="bAgain" class="cta sm">Again</button><button id="bMenu" class="ghost">Songs</button></div>
 </div>
 
-<script>
-'use strict';
-const $=id=>document.getElementById(id);
-const cv=$('c'),g=cv.getContext('2d'),vid=$('v');
-const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
-const lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const S={off:+ls('kr_off',100),sens:+ls('kr_sens',6),either:ls('kr_either','1')==='1',pro:ls('kr_pro','0')==='1',diff:ls('kr_diff','easy'),cam:ls('kr_cam','user')};
-let W=0,H=0;
-function resize(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',resize);resize();
-
-/* ---------- audio / analysis ---------- */
-let actx=null;
-function ensureAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();return actx}
-const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-
-async function lowpassed(buf){ // mono, 22.05kHz, 2x 150Hz low-pass
-  const sr=22050,oc=new OAC(1,Math.max(1,Math.ceil(buf.duration*sr)),sr);
-  const s=oc.createBufferSource();s.buffer=buf;
-  const f1=oc.createBiquadFilter(),f2=oc.createBiquadFilter();
-  f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=150;f1.Q.value=f2.Q.value=0.7;
-  s.connect(f1);f1.connect(f2);f2.connect(oc.destination);s.start();
-  const out=await oc.startRendering();return{y:out.getChannelData(0),sr};
-}
-const HOP=256,WIN=512;
-function fluxOf(y){
-  const n=Math.max(0,Math.floor((y.length-WIN)/HOP)),c=new Float32Array(n),fl=new Float32Array(n);
-  for(let i=0;i<n;i++){let s=0;const o=i*HOP;for(let j=0;j<WIN;j++){const v=y[o+j];s+=v*v}c[i]=Math.sqrt(Math.sqrt(s/WIN))}
-  for(let i=3;i<n;i++){const p=(c[i-1]+c[i-2]+c[i-3])/3;fl[i]=Math.max(0,c[i]-p)}
-  return fl;
-}
-function pickOnsets(fl,sr){
-  const n=fl.length,hs=HOP/sr,B=Math.round(1/hs),nb=Math.ceil(n/B)+1,bm=new Float32Array(nb);
-  for(let i=0;i<n;i++){const b=(i/B)|0;if(fl[i]>bm[b])bm[b]=fl[i]}
-  const sorted=Float32Array.from(fl).sort(),gmax=sorted[Math.floor(n*0.99)]||1e-9;
-  const out=[],R=3;
-  for(let i=R;i<n-R;i++){
-    const v=fl[i];if(v<0.06*gmax)continue;
-    let ok=true;for(let j=-R;j<=R&&ok;j++){if(j<0&&fl[i+j]>v)ok=false;if(j>0&&fl[i+j]>=v)ok=false}
-    if(!ok)continue;
-    const b=(i/B)|0,loc=Math.max(bm[b-1]||0,bm[b],bm[b+1]||0);
-    if(v<0.3*loc)continue;
-    const o={t:Math.max(0,(i*HOP+WIN/2)/sr-0.045),s:Math.min(1,v/gmax)}; // -45ms: window centre + envelope rise lag
-    const l=out[out.length-1];
-    if(l&&o.t-l.t<0.06){if(o.s>l.s)out[out.length-1]=o}else out.push(o);
-  }
-  return out;
-}
-function estimateGrid(on){
-  if(on.length<8)return null;
-  let best=null;
-  for(let P=0.2727;P<=0.4286;P+=0.00006){
-    let re=0,im=0,ws=0;
-    for(const o of on){const a=6.283185307*o.t/P;re+=o.s*Math.cos(a);im+=o.s*Math.sin(a);ws+=o.s}
-    const sc=Math.hypot(re,im)/ws;
-    if(!best||sc>best.sc)best={sc,P,t0:(((Math.atan2(im,re)/6.283185307)*P)%P+P)%P};
-  }
-  let {P,t0}=best;
-  for(const win of [0.05,0.04,0.035,0.035]){ // refine by weighted regression
-    let sw=0,sn=0,st=0,snn=0,snt=0;
-    for(const o of on){const n=Math.round((o.t-t0)/P),e=o.t-(t0+n*P);if(Math.abs(e)>win)continue;
-      const w=o.s;sw+=w;sn+=w*n;st+=w*o.t;snn+=w*n*n;snt+=w*n*o.t}
-    const d=sw*snn-sn*sn;if(sw<4||Math.abs(d)<1e-9)break;
-    P=(sw*snt-sn*st)/d;t0=(st-P*sn)/sw;
-  }
-  return{P,t0,bpm:60/P,score:best.sc};
-}
-async function analyse(buf){
-  const{y,sr}=await lowpassed(buf),on=pickOnsets(fluxOf(y),sr),grid=estimateGrid(on);
-  return{onsets:on,grid,dur:buf.duration};
-}
-function buildChart(an,diff){
-  const{onsets,grid,dur}=an;let mode='raw',conf=0,cand=[];
-  const ons=onsets.filter(o=>o.t>=0.5&&o.t<=dur-0.3);
-  const P=grid&&grid.P?grid.P:0.4;
-  if(grid&&grid.P){
-    const t0=grid.t0,tol=Math.min(0.06,0.22*P);
-    for(const o of ons){
-      const x=(o.t-t0)/P,n=Math.round(x),d=Math.abs(x-n)*P;
-      if(d<=tol){if(o.s>=0.2)cand.push({t:o.t,s:o.s,kind:'beat',n})}
-      else if(o.s>=0.5)cand.push({t:o.t,s:o.s,kind:'sub',n:-1}); // strong off-grid kick = kickroll sub-kick; weak off-grid = reverse bass, dropped
-    }
-    // kickless sections: drop stray hits that have no on-beat kick neighbour (sub-bass hits in breakdowns etc.)
-    const beats=cand.filter(c=>c.kind==='beat');
-    cand=cand.filter(c=>c.s>=0.85||beats.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P));
-    const nb=cand.filter(c=>c.kind==='beat');
-    if(nb.length>=8)conf=nb.length/(nb[nb.length-1].n-nb[0].n+1);
-    if(conf>=0.6)mode="grid";
-  }
-  if(mode==='raw'){ // no steady tempo: use raw kick onsets, drop isolated ones, classify rolls by spacing
-    cand=ons.filter(o=>o.s>=0.25).map(o=>({t:o.t,s:o.s,kind:'raw',n:Math.round(o.t/P)}));
-    cand=cand.filter(c=>c.s>=0.85||cand.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P));
-  }
-  cand.sort((a,b)=>a.t-b.t);
-  // roll = kick that sits in a dense run (a neighbour closer than 0.75 beat) or an off-grid sub-kick
-  cand.forEach((c,i)=>{const a=cand[i-1],b=cand[i+1];c.roll=c.kind==='sub'||(a&&c.t-a.t<0.75*P)||(b&&b.t-c.t<0.75*P)});
-  const gap=diff==='easy'?0.2:0.11;
-  const pr=c=>diff==='easy'?(c.roll?2:(c.n%2===0?3:0)):(c.roll?1:2);
-  const pool=cand.filter(c=>pr(c)>0).sort((a,b)=>pr(b)-pr(a)||b.s-a.s),kept=[];
-  for(const c of pool){if(!kept.some(k=>Math.abs(k.t-c.t)<gap))kept.push(c)}
-  kept.sort((a,b)=>a.t-b.t);
-  // note styles: lane 0 = left arm, 1 = both arms, 2 = right arm.
-  // STRIKE (big circle) = one forward/air-drum hit; ROLL (small) = dense small alternating pumps; OVERHEAD (^) = both hands up, pull down hard (first kick after a break, then every 16th strike)
-  const notes=[];let arm=0,prev=-9,sinceBoth=0,sinceOver=0;
-  for(const c of kept){
-    const afterBreak=c.t-prev>1.5;if(c.t-prev>1.2)arm=0;
-    let lane,kind;
-    if(afterBreak){lane=1;kind='overhead';sinceBoth=0;sinceOver=0}
-    else if(c.roll){lane=arm?2:0;arm^=1;kind='roll'}
-    else if(sinceOver>=15){lane=1;kind='overhead';sinceOver=0;sinceBoth=0}
-    else if(sinceBoth>=7){lane=1;kind='strike';sinceBoth=0;sinceOver++}
-    else{lane=arm?2:0;arm^=1;kind='strike';sinceBoth++;sinceOver++}
-    notes.push({t:c.t,lane,kind,done:false,res:null});prev=c.t;
-  }
-  return{notes,mode,conf,bpm:grid?grid.bpm:0};
-}
-async function makeDemo(){ // synthesised 165 BPM rawstyle: steady kicks, roll bars, 16th roll, kickless breakdown
-  const sr=44100,bpm=165,bt=60/bpm,bars=28,dur=bars*4*bt+1.2;
-  const oc=new OAC(1,Math.ceil(sr*dur),sr);
-  const master=oc.createGain();master.gain.value=0.8;master.connect(oc.destination);
-  const curve=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1024-1;curve[i]=Math.tanh(7*x)}
-  const ws=oc.createWaveShaper();ws.curve=curve;ws.connect(master);
-  const nb=oc.createBuffer(1,sr*0.1,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  const truth=[];
-  const noise=(tt,len,f,g0,g1)=>{const s=oc.createBufferSource();s.buffer=nb;s.loop=true;const fl=oc.createBiquadFilter();fl.type='highpass';fl.frequency.value=f;const gg=oc.createGain();gg.gain.setValueAtTime(g0,tt);gg.gain.linearRampToValueAtTime(g1,tt+len);s.connect(fl);fl.connect(gg);gg.connect(master);s.start(tt);s.stop(tt+len)};
-  const kick=(t)=>{const o=oc.createOscillator(),gg=oc.createGain();
-    o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(60,t+0.06);
-    gg.gain.setValueAtTime(1,t);gg.gain.exponentialRampToValueAtTime(0.001,t+0.2);
-    o.connect(gg);gg.connect(ws);o.start(t);o.stop(t+0.22)};
-  const bass=(t,gn)=>{const b=oc.createOscillator(),bg=oc.createGain();b.type='sawtooth';b.frequency.value=55;
-    bg.gain.setValueAtTime(0.0001,t);bg.gain.linearRampToValueAtTime(gn,t+0.015);bg.gain.exponentialRampToValueAtTime(0.001,t+0.12);
-    b.connect(bg);bg.connect(master);b.start(t);b.stop(t+0.15)};
-  for(let bar=0;bar<bars;bar++){
-    const t0=bar*4*bt,brk=bar>=12&&bar<16,active=bar>=1&&!brk,roll=active&&bar%4===3,x16=active&&bar%8===7;
-    for(let n=0;n<4;n++)noise(t0+(n+0.5)*bt,0.04,7000,0.12,0.001);
-    if(bar===12){ // breakdown: sub swell + riser (no kicks)
-      const o=oc.createOscillator(),gg=oc.createGain();o.frequency.value=55;gg.gain.setValueAtTime(0.0001,t0);gg.gain.linearRampToValueAtTime(0.35,t0+16*bt);o.connect(gg);gg.connect(master);o.start(t0);o.stop(t0+16*bt);
-      noise(t0,16*bt,2000,0.0,0.25);
-    }
-    if(brk)for(let n=0;n<4;n++)bass(t0+n*bt,0.12); // soft on-beat sub pulses, not kicks
-    if(!active)continue;
-    // positions in beats; rolls = 8th subdivisions, x16 = 16ths on the last beat
-    let pos=[0,1,2,3];
-    if(roll)pos=[0,1,2,2.5,3,3.5];
-    if(x16)pos=[0,1,2,3,3.25,3.5,3.75];
-    for(const p of pos){const t=t0+p*bt;kick(t);truth.push({t,roll:p%1!==0||(roll&&p>=2)||(x16&&p>=3)})}
-    if(!roll&&!x16)for(let n=0;n<4;n++)bass(t0+(n+0.5)*bt,0.22);
-  }
-  const buf=await oc.startRendering();buf._truth=truth;buf._breakdown=[12*4*bt,16*4*bt];return buf;
-}
-
-/* ---------- state ---------- */
-let phase='intro',song=null,chart=null,src=null,startCtx=0,pend=false,phT=0,chartEnd=0;
-const A=1.8,WP=0.08,WG=0.16;
-const G={score:0,combo:0,max:0,perfect:0,good:0,miss:0,popup:null,flash:[0,0,0],hit:[0,0,0]};
-const songTime=()=>actx?actx.currentTime-startCtx:0;
-function setStatus(t){$('status').textContent=t||''}
-function setInfo(t){$('info').textContent=t}
-
-/* ---------- camera + pose ---------- */
-let camOn=false,stream=null,landmarker=null,loadingPose=false,lm=null,lastVT=-1,lastTs=0,delegate='GPU',vr={dx:0,dy:0,dw:1,dh:1};
-const CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
-const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-async function startCam(){
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  camOn=false;lm=null;
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.cam},width:{ideal:640},height:{ideal:480}},audio:false});
-    vid.srcObject=stream;await vid.play();camOn=true;loadPose();return true;
-  }catch(e){setStatus('Camera unavailable: '+(e.message||e.name)+' (tap mode still works)');return false}
-}
-async function loadPose(){
-  if(landmarker||loadingPose)return;loadingPose=true;setStatus('Loading pose model…');
-  try{
-    const mod=await import(CDN+'vision_bundle.mjs'),fs=await mod.FilesetResolver.forVisionTasks(CDN+'wasm');
-    window._mp=mod;window._fs=fs;
-    landmarker=await makeLm(delegate);setStatus('');
-  }catch(e){try{delegate='CPU';landmarker=await makeLm('CPU');setStatus('')}catch(e2){setStatus('Pose model failed to load: '+(e2.message||e2)+' — tap mode still works')}}
-  loadingPose=false;
-}
-const makeLm=d=>window._mp.PoseLandmarker.createFromOptions(window._fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});
-function detect(now){
-  if(!camOn||!landmarker||vid.readyState<2||vid.currentTime===lastVT)return;
-  lastVT=vid.currentTime;let ts=now;if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
-  try{const r=landmarker.detectForVideo(vid,ts);lm=r.landmarks&&r.landmarks[0]||null;if(lm)processPose(lm,now)}
-  catch(e){if(delegate==='GPU'){delegate='CPU';landmarker=null;loadingPose=false;loadPose()}else setStatus('Pose error: '+e.message)}
-}
-
-/* ---------- arm stroke detection ---------- */
-// Front camera sees a forward strike mostly as: short sharp wrist displacement + wrist depth (z) change + elbow opening.
-// We fuse those into one speed, then fire when a stroke's speed peak has passed (the abrupt stop = the hit).
-const ARM={L:{sh:11,el:13,wr:15},R:{sh:12,el:14,wr:16}};
-const mkArm=()=>({vis:false,p:null,pp:null,pt:0,v:[0,0,0],ang:0,pa:0,dang:0,sp:0,st:'idle',pk:0,t0:0,p0:null,a0:0,tc:0,last:0});
-let arm={L:mkArm(),R:mkArm()};
-let calib=null,calAcc=null;
-const thr=()=>{const f=(S.sens-1)/9,v=3.2-2.3*f,d=0.22-0.17*f;return{v,d,lo:Math.max(0.7,0.4*v),dlo:0.2*d}};
-const vis_=(p,t)=>(p.visibility??1)>t;
-function torsoLen(l,vw,vh){
-  const ls=l[11],rs=l[12],lh=l[23],rh=l[24];
-  if(vis_(lh,0.5)&&vis_(rh,0.5)){return Math.hypot(((ls.x+rs.x)-(lh.x+rh.x))/2*vw,((ls.y+rs.y)-(lh.y+rh.y))/2*vh)}
-  return Math.hypot((ls.x-rs.x)*vw,(ls.y-rs.y)*vh)*1.35; // waist-up framing: use shoulder width
-}
-function elbowAngle(l,d,vw,vh){
-  const s=l[d.sh],e=l[d.el],w=l[d.wr];
-  const a=[(s.x-e.x)*vw,(s.y-e.y)*vh,(s.z-e.z)*vw],b=[(w.x-e.x)*vw,(w.y-e.y)*vh,(w.z-e.z)*vw];
-  const na=Math.hypot(...a),nb=Math.hypot(...b);if(na<1||nb<1)return 0;
-  return Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(na*nb))));
-}
-function processPose(l,now){
-  const vw=vid.videoWidth,vh=vid.videoHeight,T=thr();
-  for(const k of['L','R']){const d=ARM[k];arm[k].vis=vis_(l[d.sh],0.5)&&vis_(l[d.wr],0.25)&&vis_(l[d.el],0.25)}
-  if(calAcc&&arm.L.vis&&arm.R.vis){calAcc.n++;calAcc.len+=torsoLen(l,vw,vh)}
-  if(!calib)return;
-  for(const k of['L','R']){
-    const q=arm[k],d=ARM[k];
-    if(!q.vis){q.st='idle';q.pt=0;q.p=null;continue}
-    const sh=l[d.sh],wr=l[d.wr],ln=calib.len;
-    const raw=[(wr.x-sh.x)*vw/ln,(wr.y-sh.y)*vh/ln,0.5*(wr.z-sh.z)*vw/ln]; // wrist vs shoulder in torso lengths (y down, z toward camera = negative)
-    const ang=elbowAngle(l,d,vw,vh);
-    if(!q.p){q.p=raw;q.pa=ang;q.pt=now;q.v=[0,0,0];q.dang=0;q.sp=0;q.pp=raw;continue}
-    const dt=Math.max(0.012,(now-q.pt)/1000),prevP=q.p,prevA=q.pa;
-    const np=raw.map((v,i)=>0.6*v+0.4*q.p[i]),na=0.6*ang+0.4*q.pa;
-    const nv=np.map((v,i)=>(v-q.p[i])/dt);
-    q.v=nv.map((v,i)=>0.5*v+0.5*q.v[i]);q.dang=0.5*(na-q.pa)/dt+0.5*q.dang;
-    q.p=np;q.pa=na;q.pt=now;
-    const vy=q.v[1]>0?q.v[1]:q.v[1]*0.5; // down/forward strokes count fully, recovery half
-    q.sp=Math.hypot(q.v[0],vy,q.v[2])+0.15*Math.abs(q.dang);
-    if(q.st==='idle'){
-      if(q.sp>T.lo&&now-q.last>80){q.st='act';q.t0=now;q.p0=prevP;q.a0=prevA;q.pk=q.sp;q.n=1}
-    }else if(q.st==='act'){
-      q.pk=Math.max(q.pk,q.sp);if(q.sp>T.lo*0.6)q.n++;
-      const dir=[np[0]-q.p0[0],np[1]-q.p0[1],np[2]-q.p0[2]],rev=q.v[0]*dir[0]+q.v[1]*dir[1]+q.v[2]*dir[2]<0&&q.sp>T.lo*0.3; // direction reversal = the stroke has stopped
-      if(q.sp<q.pk*0.4||rev||now-q.t0>350){
-        const amp=Math.hypot(np[0]-q.p0[0],np[1]-q.p0[1],np[2]-q.p0[2])+0.1*Math.abs(na-q.a0);
-        q.st='cool';q.tc=now;q.dbg=[+q.pk.toFixed(2),+amp.toFixed(3),q.n,+T.lo.toFixed(2),+T.dlo.toFixed(3)];
-        if(q.pk>=T.lo&&amp>=T.dlo&&(q.n>=2||q.pk>=T.lo*1.4)){q.last=now;onStrike(k==='L'?0:1,q.pk>=T.v&&amp>=T.d,q.p0[1]<-0.5)}
-      }
-    }else if(q.sp<T.lo*0.25||now-q.tc>120)q.st='idle';
-  }
-}
-function finishCalib(){
-  const n=calAcc.n;if(n<10)return false;
-  const len=calAcc.len/n;if(!(len>20))return false;
-  calib={len};arm={L:mkArm(),R:mkArm()};return true;
-}
-
-/* ---------- game ---------- */
-function resetGame(){Object.assign(G,{score:0,combo:0,max:0,perfect:0,good:0,miss:0,popup:null,flash:[0,0,0],hit:[0,0,0]});lastStrike[0]=lastStrike[1]=-9;chart.notes.forEach(n=>{n.done=false;n.res=null})}
-function popup(txt,col){G.popup={txt,col,t:performance.now()}}
-const lastStrike=[-9,-9],lastBig=[false,false],lastOver=[false,false];
-function award(n,d){
-  n.done=true;G.hit[n.lane]=performance.now();
-  if(d<=WP){n.res='perfect';G.perfect++;G.score+=Math.round(300*(1+Math.min(G.combo,40)/20));popup('PERFECT','#ff2a6d')}
-  else{n.res='good';G.good++;G.score+=Math.round(100*(1+Math.min(G.combo,40)/20));popup('GOOD','#ffb347')}
-  G.combo++;G.max=Math.max(G.max,G.combo);
-}
-// a stroke: a = 0 left / 1 right arm, big = full-size stroke (small ones only count for ROLL notes), over = started above the head
-function onStrike(a,big=true,over=false){
-  if(window.KR&&KR.hook)KR.hook(a,big,over,performance.now());
-  const lane=a?2:0,now=performance.now(),pro=S.pro,either=S.either&&!pro;G.flash[lane]=now;
-  if(phase!=='play')return;
-  const tk=songTime()-S.off/1000,other=lastStrike[1-a],oBig=lastBig[1-a],oOver=lastOver[1-a];
-  lastStrike[a]=tk;lastBig[a]=big;lastOver[a]=over;
-  const notes=chart.notes,okType=(n,b,o)=>(n.kind==='roll'||b)&&!(pro&&n.kind==='overhead'&&!o);
-  // both-arm note (BOTH lane): needs a stroke from each arm close together
-  if(Math.abs(tk-other)<=0.15){
-    const mid=(tk+other)/2;let best=null,bd=9;
-    for(const n of notes){if(n.done||n.lane!==1)continue;if(n.t>mid+WG)break;const d=Math.abs(n.t-mid);if(d<=WG&&d<bd&&okType(n,big||oBig,over&&oOver)){bd=d;best=n}}
-    if(best){award(best,bd);lastStrike[0]=lastStrike[1]=-9;G.flash[1]=now;return}
-  }
-  let best=null,bd=9;
-  for(const n of notes){
-    if(n.done)continue;if(n.t>tk+WG+0.04)break;if(n.t<tk-WG)continue;
-    if(n.lane===1&&!either)continue;
-    if(n.lane!==1&&n.lane!==lane&&!either)continue;
-    if(!okType(n,big,over))continue;
-    const d=Math.abs(n.t-tk)+(n.lane!==lane?0.03:0);
-    if(d<bd){bd=d;best=n}
-  }
-  if(best&&Math.abs(best.t-tk)<=WG)award(best,Math.abs(best.t-tk));
-}
-function startPlay(){
-  ensureAudio();resetGame();
-  src=actx.createBufferSource();src.buffer=song;src.connect(actx.destination);
-  startCtx=actx.currentTime+3.2;src.start(startCtx);
-  chartEnd=chart.notes.length?chart.notes[chart.notes.length-1].t+1.6:2;
-  phase='play';$('setup').classList.add('hidden');$('quit').classList.remove('hidden');
-  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
-}
-function stopAudio(){try{if(src){src.onended=null;src.stop()}}catch(e){}src=null}
-function goSetup(){stopAudio();phase='setup';$('quit').classList.add('hidden');$('end').classList.add('hidden');$('setup').classList.remove('hidden');calAcc=null}
-function endGame(){
-  stopAudio();phase='end';$('quit').classList.add('hidden');
-  const tot=chart.notes.length||1,acc=(G.perfect+0.5*G.good)/tot*100;
-  const gr=acc>=95?'S':acc>=85?'A':acc>=70?'B':acc>=50?'C':'D';
-  $('eGrade').textContent=gr;
-  $('eStats').innerHTML=`Accuracy <b>${acc.toFixed(1)}%</b><br>Score <b>${G.score.toLocaleString()}</b> · Max combo <b>${G.max}</b><br>Perfect ${G.perfect} · Good ${G.good} · Miss ${G.miss}`;
-  $('end').classList.remove('hidden');
-}
-function beginPlayFlow(){
-  if(!chart){setInfo('Pick a track first.');return}
-  $('setup').classList.add('hidden');
-  if(camOn&&landmarker&&!calib){pend=true;beginCalib()}else startPlay();
-}
-function beginCalib(){phase='prep';phT=performance.now();calAcc=null;$('setup').classList.add('hidden');$('quit').classList.remove('hidden')}
-
-/* ---------- rendering ---------- */
-const PINK='#ff2a6d',RED='#ff1f3d';
-const LC=[PINK,'#ff9ec2',RED],LN=['L','L+R','R'];
-const laneX=l=>W*[0.2,0.5,0.8][l],HITY=()=>H*0.76,RAD=()=>Math.min(W*0.1,44);
-const mapPt=p=>[S.cam==='user'?vr.dx+(1-p.x)*vr.dw:vr.dx+p.x*vr.dw,vr.dy+p.y*vr.dh];
-function drawVideo(alpha){
-  if(!camOn||vid.readyState<2||!vid.videoWidth)return;
-  const vw=vid.videoWidth,vh=vid.videoHeight,sc=Math.min(W/vw,H/vh),dw=vw*sc,dh=vh*sc,dx=(W-dw)/2,dy=(H-dh)/2;
-  vr={dx,dy,dw,dh};g.save();g.globalAlpha=alpha;
-  if(S.cam==='user'){g.translate(dx+dw,dy);g.scale(-1,1)}else g.translate(dx,dy);
-  g.drawImage(vid,0,0,dw,dh);g.restore();
-}
-const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
-function drawSkel(){
-  if(!lm)return;g.save();g.lineWidth=3;g.strokeStyle='rgba(255,60,120,.8)';g.fillStyle='#ff9ac0';g.lineCap='round';
-  for(const[a,b]of BONES){const A_=lm[a],B_=lm[b];if((A_.visibility??1)<0.3||(B_.visibility??1)<0.3)continue;const p=mapPt(A_),q=mapPt(B_);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
-  for(const i of[11,12,13,14,15,16]){if((lm[i].visibility??1)<0.3)continue;const p=mapPt(lm[i]);g.beginPath();g.arc(p[0],p[1],4,0,7);g.fill()}
-  g.restore();
-}
-function glowCircle(x,y,r,col,fill,lw){g.save();g.shadowColor=col;g.shadowBlur=18;g.lineWidth=lw||4;g.strokeStyle=col;if(fill){g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.restore()}
-function txt(t,x,y,size,col,glow){g.save();g.font=`800 ${size}px -apple-system,Segoe UI,Roboto,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(glow){g.shadowColor=col;g.shadowBlur=glow}g.fillStyle=col;g.fillText(t,x,y);g.restore()}
-function drawLanes(st){
-  const hy=HITY(),r=RAD(),now=performance.now();
-  for(let l=0;l<3;l++){
-    const x=laneX(l),c=LC[l];
-    g.fillStyle='rgba(255,42,109,.06)';g.fillRect(x-r*1.25,0,r*2.5,H);
-    g.strokeStyle=c;g.globalAlpha=.3;g.lineWidth=2;g.beginPath();g.moveTo(x-r*1.25,0);g.lineTo(x-r*1.25,H);g.moveTo(x+r*1.25,0);g.lineTo(x+r*1.25,H);g.stroke();g.globalAlpha=1;
-    const fl=Math.max(0,1-(now-Math.max(G.flash[l],G.hit[l]))/220);
-    glowCircle(x,hy,r+fl*8,c,fl>0?`rgba(255,255,255,${fl*0.35})`:null,4);
-    if(l===1)glowCircle(x,hy,r*1.18,c,null,2);
-    txt(LN[l],x,hy,r*(l===1?0.55:0.8),c,10);
-  }
-  if(!chart)return;
-  for(const n of chart.notes){
-    const dt=n.t-st;if(dt>A||dt<-0.35||n.done)continue;
-    const x=laneX(n.lane),y=hy-dt/A*hy*0.95,c=LC[n.lane],miss=dt<-WG,sz=n.kind==='roll'?0.6:0.88;
-    glowCircle(x,y,r*sz,miss?'#555':c,miss?'rgba(60,60,60,.5)':(n.lane===1?'rgba(255,150,190,.45)':'rgba(255,40,100,.35)'),n.kind==='roll'?3:5);
-    if(n.lane===1&&!miss)glowCircle(x,y,r*(sz+0.18),c,null,2);
-    txt(LN[n.lane],x,y,r*(n.kind==='roll'?0.45:n.lane===1?0.5:0.7),miss?'#777':'#fff',miss?0:8);
-    if(n.kind==='overhead'&&!miss)txt('▲',x,y-r*1.25,r*0.7,'#fff',10);
-  }
-}
-function drawHUD(st){
-  txt(G.score.toLocaleString(),W/2,38+0,22,'#fff',8);
-  if(G.combo>1)txt(G.combo+' combo',W/2,H*0.14,34,PINK,18);
-  const tot=G.perfect+G.good+G.miss,acc=tot?(G.perfect+0.5*G.good)/tot*100:100;
-  txt(acc.toFixed(0)+'%',36,38,16,'#ff9ac0');
-  if(G.popup){const a=1-(performance.now()-G.popup.t)/600;if(a>0){g.globalAlpha=a;txt(G.popup.txt,W/2,HITY()-RAD()*2.1,30,G.popup.col,16);g.globalAlpha=1}}
-  const p=Math.max(0,Math.min(1,st/chartEnd));g.fillStyle=PINK;g.fillRect(0,0,W*p,3);
-}
-function drawDebug(){
-  if(!calib)return;const T=thr();
-  for(const k of['L','R']){
-    const q=arm[k],x=k==='L'?14:W-14-90,y=H*0.5;
-    g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x,y,90,8);
-    g.fillStyle=q.sp>T.v?PINK:q.sp>T.lo?'#ffb347':'#ff9ac0';g.fillRect(x,y,Math.max(0,Math.min(90,q.sp/(T.v*2)*90)),8);
-    g.fillStyle='#fff';g.fillRect(x+45,y-3,2,14);
-    txt(k,k==='L'?x+102:x-10,y+4,12,'#ff9ac0');
-  }
-}
-function drawCountdown(st){if(st<0)txt(Math.ceil(-st)+'',W/2,H*0.4,120,'#fff',30)}
-function frame(){
-  const now=performance.now();
-  g.fillStyle='#000';g.fillRect(0,0,W,H);
-  detect(now);
-  if(phase==='play'){
-    drawVideo(0.3);const st=songTime();
-    drawLanes(st);drawSkel();
-    if(st>=0){
-      const tj=st-S.off/1000;
-      for(const n of chart.notes){if(!n.done&&n.t<tj-WG){n.done=true;n.res='miss';G.miss++;G.combo=0;popup('MISS','#888')}else if(n.t>tj)break}
-    }
-    drawHUD(st);drawCountdown(st);
-    if(st>chartEnd)endGame();
-  }else if(phase==='setup'){
-    drawVideo(0.8);drawSkel();drawDebug();
-    {const m=Math.max(G.flash[0],G.flash[2]);if(now-m<300)txt(G.flash[0]>G.flash[2]?'L ARM':'R ARM',W/2,H*0.25,48,PINK,20)}
-    if(!camOn)txt('No camera – tap mode',W/2,H*0.25,22,'#ff9ac0');
-  }else if(phase==='prep'||phase==='calib'){
-    drawVideo(0.9);drawSkel();
-    const el=(now-phT)/1000,vis=arm.L.vis&&arm.R.vis;
-    if(phase==='prep'){
-      const left=5-el;txt('Waist up, 1–1.5 m away',W/2,H*0.18,30,'#fff',14);txt('Both arms in frame, room above head, arms down',W/2,H*0.18+36,15,'#ff9ac0');
-      txt(Math.max(1,Math.ceil(left))+'',W/2,H*0.4,110,PINK,26);
-      if(left<=0){phase='calib';phT=now;calAcc={n:0,len:0}}
-    }else{
-      txt('Hold still…',W/2,H*0.18,34,'#fff',14);
-      g.strokeStyle=PINK;g.lineWidth=8;g.beginPath();g.arc(W/2,H*0.4,50,-1.57,-1.57+6.283*Math.min(1,el/2));g.stroke();
-      if(!vis)txt('Can’t see both arms!',W/2,H*0.55,22,'#ffb347',8);
-      if(el>=2){
-        if(finishCalib()){if(pend){pend=false;startPlay()}else{goSetup();setInfo('Calibrated ✓ – strike to test (L ARM / R ARM shows)')}}
-        else{phT=now;calAcc={n:0,len:0}}
-      }
-    }
-  }
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-
-/* ---------- UI wiring ---------- */
-cv.addEventListener('pointerdown',e=>{if(phase==='play'||phase==='setup'){const z=e.clientX<W/3?0:e.clientX>W*2/3?2:1;if(z===1){onStrike(0,true,true);onStrike(1,true,true)}else onStrike(z?1:0,true,true)}else if(phase==='prep'||phase==='calib'){pend=false;goSetup()}});
-$('bCam').onclick=async()=>{ensureAudio();const ok=await startCam();$('intro').classList.add('hidden');phase='setup';$('setup').classList.remove('hidden');if(ok)setInfo('Pick a track, then Calibrate or just press PLAY.')};
-$('bNoCam').onclick=()=>{ensureAudio();$('intro').classList.add('hidden');phase='setup';$('setup').classList.remove('hidden')};
-$('selCam').onchange=e=>{S.cam=e.target.value;lss('kr_cam',S.cam);calib=null;startCam()};
-$('bCal').onclick=()=>{if(!camOn){setInfo('Camera is off.');return}pend=false;beginCalib()};
-$('rSens').oninput=e=>{S.sens=+e.target.value;lss('kr_sens',S.sens);$('vSens').textContent=S.sens};
-$('rOff').oninput=e=>{S.off=+e.target.value;lss('kr_off',S.off);$('vOff').textContent=S.off+' ms'};
-$('cPro').onchange=e=>{S.pro=e.target.checked;lss('kr_pro',S.pro?'1':'0')};
-$('cEither').onchange=e=>{S.either=e.target.checked;lss('kr_either',S.either?'1':'0')};
-$('selDiff').onchange=e=>{S.diff=e.target.value;lss('kr_diff',S.diff);if(an)rebuild()};
-$('bFile').onclick=()=>$('file').click();
-let an=null,songName='';
-function rebuild(){chart=buildChart(an,S.diff);setInfo(`${songName}: ${chart.mode==='grid'?chart.bpm.toFixed(1)+' BPM':'no steady tempo, using raw kicks'} · ${chart.notes.length} notes (${S.diff})`)}
-async function loadSong(buf,name){
-  song=buf;songName=name;setInfo('Analysing kicks…');await new Promise(r=>setTimeout(r,30));
-  try{an=await analyse(buf);rebuild();if(!chart.notes.length)setInfo(name+': found no kicks. Try another track.')}catch(e){setInfo('Analysis failed: '+e.message)}
-}
-$('file').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;ensureAudio();setInfo('Decoding '+f.name+'…');
-  try{const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>actx.decodeAudioData(ab,res,rej));await loadSong(buf,f.name)}
-  catch(err){setInfo('Could not decode that file (try mp3/wav).')}
-};
-$('bDemo').onclick=async()=>{ensureAudio();setInfo('Generating demo…');song=null;await loadSong(await makeDemo(),'Demo 150 BPM')};
-$('bPlay').onclick=beginPlayFlow;
-$('bAgain').onclick=()=>{$('end').classList.add('hidden');beginPlayFlow()};
-$('bMenu').onclick=goSetup;
-$('quit').onclick=()=>{pend=false;goSetup()};
-$('rSens').value=S.sens;$('vSens').textContent=S.sens;$('rOff').value=S.off;$('vOff').textContent=S.off+' ms';
-$('cEither').checked=S.either;$('cPro').checked=S.pro;$('selDiff').value=S.diff;$('selCam').value=S.cam;
-window.KR={an:()=>an,_pp:{processPose,finishCalib,beginAcc:()=>{calAcc={n:0,len:0}},setCalib:len=>{calib={len};arm={L:mkArm(),R:mkArm()}},torsoLen,get arm(){return arm},get lm(){return landmarker},vid},analyse,buildChart,makeDemo,onStrike,songTime,S,G,get chart(){return chart},get phase(){return phase},loadSong,startPlay,get camOn(){return camOn},get landmarker(){return !!landmarker}};
-</script></body></html>
+<script src="charts/blow.js?v=4"></script>
+<script src="js/analysis.js?v=4"></script>
+<script src="js/pose.js?v=4"></script>
+<script src="js/coach.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
+<script src="js/render.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+</body></html>
