@@ -1,80 +1,46 @@
-import json,numpy as np
+# Regenerates charts/blow.js: ONLY kicks and kickrolls, breakdowns get no notes.
+# usage: python3 curate_blow.py /path/to/sample1.mp3   (needs librosa+scipy; onsets come from data/js_onsets.json = the game's own kick detector)
+import json,sys,numpy as np,collections,librosa,scipy.signal as ss
+mp3=sys.argv[1] if len(sys.argv)>1 else '/workspace/kickroll-ref/tracks/sample1.mp3'
 d=json.load(open('data/js_onsets.json'));on=[tuple(x) for x in d['onsets']];dur=d['dur']
-g=json.load(open('data/grid.json'));t0=g['t0'];P8=g['P8'];bar=8*P8
-def bt(k):return t0+k*bar
-SECT=[('intro',0,bt(8)),('build',bt(10),bt(12)),('rest',bt(12),bt(13)-0.01),('drop',bt(13)-0.01,bt(20)),
- ('break',bt(20),bt(21)),('build',bt(21),bt(24)),('drop',bt(24)-0.2,bt(32)),('mid',bt(32),bt(48)),
- ('build',bt(49),bt(52)),('break',bt(52),bt(55)),('drop',bt(55)-0.01,bt(61)),('break',bt(61),bt(63)-0.01),('drop',bt(63)-0.01,bt(70)),('outro',bt(70),dur)]
-# sections for visuals: type list
-def sect_of(t):
-    for ty,a,b in SECT:
-        if a<=t<b:return ty
-    if t<bt(10):return 'intro' if t<bt(8) else 'build'
-    return 'break' if t<bt(49) else 'break'
-THR={'intro':0.35,'build':0.08,'rest':9,'drop':0.3,'break':0.5,'mid':0.4,'outro':0.4}
-cand=[]
-for t,s in on:
-    ty=sect_of(t)
-    if s>=THR[ty]:cand.append((t,s,ty))
-# min gap
+g=json.load(open('data/grid.json'));t0=g['t0'];P8=g['P8'];bar=8*P8;beat=2*P8
+bt=lambda k:t0+k*bar
+# kick-band (40-160 Hz) onset energy: a real kick punches this band; sub-bass notes / risers / snare rolls do not
+y,sr=librosa.load(mp3,sr=22050,mono=True)
+b,a=ss.butter(4,[40/(sr/2),160/(sr/2)],'band');yl=ss.filtfilt(b,a,y);hop=128
+env=librosa.feature.rms(y=yl,frame_length=512,hop_length=hop)[0];fl=np.maximum(0,np.diff(env,prepend=env[0]));G=np.percentile(fl,99)
+ratio=lambda t:fl[max(0,int((t-0.05)*sr/hop)):int((t+0.03)*sr/hop)].max()/G
+# structure (read off the spectrogram: kick striations vs sub drone / risers): sections for visuals, RESTS = breakdowns with no kick drum
+SECT=[('intro',0,12.2),('rest',12.2,13.6),('build',13.6,18.1),('rest',18.1,19.6),('drop',19.6,30.1),('rest',30.1,31.6),('build',31.6,36.0),('drop',36.0,48.1),('mid',48.1,72.5),
+ ('rest',72.5,82.0),('build',82.0,82.7),('drop',82.7,91.8),('rest',91.8,93.9),('build',93.9,94.6),('drop',94.6,105.3),('rest',105.3,dur)]
+def sect(t):
+    for ty,a_,b_ in SECT:
+        if a_<=t<b_:return ty
+    return 'rest'
+THS={'intro':0.30,'build':0.30,'drop':0.3,'mid':0.4}   # onset strength thresholds per section
+THK={'intro':0.2,'build':0.2,'drop':0.12,'mid':0.25}   # kick-band punch thresholds
+cand=[(t,s,sect(t)) for t,s in on if sect(t)!='rest' and s>=THS[sect(t)] and ratio(t)>=THK[sect(t)]]
 kept=[]
 for c in sorted(cand,key=lambda c:-c[1]):
-    gap=0.13 if c[2]!='drop' else 0.11
+    gap=0.11 if c[2]=='drop' else 0.13
     if all(abs(k[0]-c[0])>=gap for k in kept):kept.append(c)
 kept.sort()
-beat=2*P8;RUNGAP=0.75*beat
+# stray single hits with no neighbour within 1 s (and not very punchy) are not kicks of a pattern
+kept=[c for i,c in enumerate(kept) if ratio(c[0])>=0.5 or (i>0 and c[0]-kept[i-1][0]<1.0) or (i+1<len(kept) and kept[i+1][0]-c[0]<1.0)]
+RUN=0.75*beat;notes=[];arm=0;prev=-9;prevRoll=False
 for i,c in enumerate(kept):
-    pv=kept[i-1][0] if i>0 else -9;nx=kept[i+1][0] if i+1<len(kept) else 99
-    roll=(c[0]-pv<RUNGAP) or (nx-c[0]<RUNGAP)
-    kept[i]=(c[0],c[1],c[2],roll)
-notes=[];arm=0;prev=-9;prevRoll=False;flip=0;sinceOver=0;dropFirst=set()
-for ty,a_,b_ in SECT:
-    if ty=='drop':
-        f=[c for c in kept if a_<=c[0]<b_]
-        if f:dropFirst.add(f[0][0])
-import collections
-for c in kept:
-    t,s_,ty,roll=c;after=t-prev>1.5
+    pv=kept[i-1][0] if i else -9;nx=kept[i+1][0] if i+1<len(kept) else 99
+    roll=(c[0]-pv<RUN) or (nx-c[0]<RUN)
     if roll:
-        if not(prevRoll and t-prev<RUNGAP):arm=0
-        notes.append([round(t,3),2 if arm else 0,'roll','down',False]);arm^=1;prevRoll=True
+        if not(prevRoll and c[0]-prev<RUN):arm=0
+        notes.append({'t':round(c[0],3),'lane':2 if arm else 0,'kind':'roll','dir':'down','gold':False});arm^=1;prevRoll=True
     else:
-        prevRoll=False
-        if after or t in dropFirst or sinceOver>=16:
-            notes.append([round(t,3),1,'over','down',True]);sinceOver=0;flip=1
-        else:
-            notes.append([round(t,3),1,'both','up' if flip else 'down',False]);flip^=1;sinceOver+=1
-    prev=t
-# a drop's first note is an overhead even if it was part of a roll run start
+        prevRoll=False;notes.append({'t':round(c[0],3),'lane':1,'kind':'both','dir':'down','gold':False})
+    prev=c[0]
+print(len(notes),collections.Counter(n['kind'] for n in notes))
 for ty,a_,b_ in SECT:
-    if ty=='drop':
-        f=[n for n in notes if a_<=n[0]<b_]
-        if f and f[0][2]!='over':f[0][1]=1;f[0][2]='over';f[0][3]=True
-# roll finishers (run>=6) gold; bar-start steady 'both' in drops on odd bars gold
-i=0
-while i<len(notes):
-    if notes[i][2]!='roll':i+=1;continue
-    j=i
-    while j+1<len(notes) and notes[j+1][2]=='roll' and notes[j+1][0]-notes[j][0]<RUNGAP:j+=1
-    if j-i+1>=6:notes[j][4]=True
-    i=j+1
-for n in notes:
-    k=(n[0]-t0)/bar
-    if n[2]=='both' and sect_of(n[0])=='drop' and abs(k-round(k))*bar<0.08 and round(k)%2==1:n[4]=True
-for k in range(0,80):
-    if k%4==1:
-        a_=bt(k);fn=[n for n in notes if a_<=n[0]<a_+0.45]
-        if fn and sect_of(fn[0][0])=='drop' and fn[0][2]=='roll':fn[0][4]=True
-print(len(notes),collections.Counter(n[2] for n in notes),'gold',sum(n[4] for n in notes))
-for ty,a,b in SECT:
-    nn=[n for n in notes if a<=n[0]<b];print(f"{ty:6s} {a:6.1f}-{b:6.1f} notes={len(nn):3d}",collections.Counter(n[2] for n in nn))
-notes=[{'t':n[0],'lane':n[1],'kind':n[2],'dir':n[3],'gold':n[4]} for n in notes]
-secs=[];cur=0
-for ty,a,b in sorted(SECT,key=lambda x:x[1]):
-    if a>cur+0.05:secs.append([round(cur,2),round(a,2),'build'])
-    secs.append([round(a,2),round(b,2),ty]);cur=b
-if cur<dur:secs.append([round(cur,2),round(dur,2),'outro'])
-kicks=[[round(t,3),round(s,2)] for t,s in on if s>=0.25]
-out={'id':'blow','bpm':round(60/(2*P8),2),'dur':round(dur,2),'t0':round(t0,3),'beat':round(2*P8,4),'sections':secs,'notes':notes,'kicks':kicks}
+    nn=[n for n in notes if a_<=n['t']<b_];print(f"{ty:6s} {a_:6.1f}-{b_:6.1f} notes={len(nn):3d}",dict(collections.Counter(n['kind'] for n in nn)))
+secs=[[round(a_,2),round(b_,2),'break' if ty=='rest' else ty] for ty,a_,b_ in SECT]
+kicks=[[round(t,3),round(s,2)] for t,s in on if s>=0.25 and sect(t)!='rest']
+out={'id':'blow','bpm':round(60/beat,2),'dur':round(dur,2),'t0':round(t0,3),'beat':round(beat,4),'sections':secs,'notes':notes,'kicks':kicks}
 json.dump(out,open('data/blow.json','w'),separators=(',',':'));open('../charts/blow.js','w').write('window.CHARTS=window.CHARTS||{};CHARTS.blow='+json.dumps(out,separators=(',',':'))+';')
-print(len(json.dumps(out,separators=(',',':'))),'bytes')

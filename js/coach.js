@@ -4,23 +4,23 @@
 const PI=Math.PI;
 const POSES={
   guard:[0.5,3.45],   // fists up by the chest, ready
-  ready:[0.62,3.0],
+  ready:[0.55,3.1],   // fists at chest/chin height, elbows bent: the start of a kick punch
   up:[2.2,3.3],       // both arms thrown UP (steady kick, "up" beat)
-  down:[0.35,0.1],    // both arms driven DOWN (steady kick, "down" beat)
+  down:[0.55,0.1],   // KICK: both forearms punched DOWN together (air-drum strike)
   over:[2.95,3.15],   // arms straight overhead (before the overhead slam)
   rHit:[0.32,0.55],    // kickroll hit: small fast fist drop
   rReady:[0.32,2.55]    // kickroll ready: fist back up
 };
-const Coach={kf:{L:[],R:[]},beat:0.375,t0:0,tw:0,pony:0,ponyV:0,lastT:0,hands:{L:[0,0],R:[0,0]},trail:{L:[],R:[]}};
-function coachBuild(notes,beat,t0){
-  Coach.beat=beat||0.375;Coach.t0=t0||0;
+const makeCoach=()=>({kf:{L:[],R:[]},beat:0.375,t0:0,tw:0,pony:0,ponyV:0,lastT:0,hands:{L:[0,0],R:[0,0]},trail:{L:[],R:[]}});
+const Coach=makeCoach();
+function coachBuild(notes,beat,t0,C){C=C||Coach;
+  C.beat=beat||0.375;C.t0=t0||0;
   const K={L:[],R:[]},add=(a,t,n,pre)=>K[a].push({t,p:POSES[n],n,pre:!!pre});
   for(const n of notes){
     if(n.kind==='roll')add(n.lane===2?'R':'L',n.t,'rHit');
-    else if(n.kind==='over'){for(const a of['L','R']){add(a,n.t,'down');add(a,n.t-0.3,'over',true)}}
-    else{const p=n.dir==='up'?'up':'down';add('L',n.t,p);add('R',n.t,p)}
+    else{add('L',n.t,'down');add('R',n.t,'down')}
   }
-  const antic=n=>n==='up'?'guard':n==='rHit'?'rReady':n==='over'?'over':'ready';
+  const antic=n=>n==='rHit'?'rReady':'ready';
   for(const a of['L','R']){
     let k=K[a].sort((x,y)=>x.t-y.t||(x.pre?-1:1));
     k=k.filter((c,i)=>!(c.pre&&i>0&&c.t<k[i-1].t+0.06)); // drop anticipation that collides with the previous move
@@ -30,16 +30,16 @@ function coachBuild(notes,beat,t0){
       if(!nx){out.push({t:c.t+0.45,p:POSES.guard,n:'guard'});break}
       const g=nx.t-c.t;
       if(g>=0.85){out.push({t:c.t+0.32,p:POSES.guard,n:'guard'});out.push({t:nx.t-0.26,p:POSES[antic(nx.n)],n:antic(nx.n)})}
-      else if(g>=0.3&&c.n==='rHit'&&nx.n==='rHit')out.push({t:c.t+g/2,p:POSES.rReady,n:'rReady'});
+      else if(g>=0.3&&(c.n==='rHit'||c.n==='down')&&(nx.n==='rHit'||nx.n==='down'))out.push({t:c.t+g*0.5,p:POSES[antic(nx.n)],n:antic(nx.n)});
       else if(g>=0.5&&!nx.pre&&c.n!==nx.n)out.push({t:nx.t-Math.min(0.26,g*0.5),p:POSES[antic(nx.n)],n:antic(nx.n)});
     }
-    out.sort((x,y)=>x.t-y.t);Coach.kf[a]=out;
+    out.sort((x,y)=>x.t-y.t);C.kf[a]=out;
   }
 }
-function coachPose(t){
+function coachPose(t,C){C=C||Coach;
   const r={};
   for(const a of['L','R']){
-    const k=Coach.kf[a];let lo=0,hi=k.length-1;
+    const k=C.kf[a];let lo=0,hi=k.length-1;
     while(hi-lo>1){const m=(lo+hi)>>1;if(k[m].t<=t)lo=m;else hi=m}
     const A=k[lo],B=k[hi];
     if(t<=A.t||!(B.t>A.t)){r[a]=A.p;continue}
@@ -57,15 +57,15 @@ function limb(g,pts,w,col,glow){
   g.strokeStyle=NEON.dark;g.lineWidth=Math.max(1,w-Math.max(4,w*0.28));g.stroke();
 }
 /* draws the coach with its shoulder line at (cx,cy); u = unit size (px). st = song/anim time. opts: gold 0..1, pulse 0..1 (kick), energy 0..1 */
-function drawCoach(g,cx,cy,u,st,opts){
+function drawCoach(g,cx,cy,u,st,opts,C){C=C||Coach;
   opts=opts||{};const pulse=opts.pulse||0,en=opts.energy==null?1:opts.energy;
-  const dt=Math.min(0.05,Math.max(0.001,st-Coach.lastT));Coach.lastT=st;
-  const P=coachPose(st),beat=Coach.beat,ph=(st-Coach.t0)/beat,bph=ph-Math.floor(ph);
+  const dt=Math.min(0.05,Math.max(0.001,st-C.lastT));C.lastT=st;
+  const P=coachPose(st,C),beat=C.beat,ph=(st-C.t0)/beat,bph=ph-Math.floor(ph);
   const dip=u*0.12*Math.pow(1-bph,2.2)*en+u*0.03*Math.sin(ph*PI*2),sway=Math.sin(ph*PI)*u*0.07*en;
-  const tgt=(P.L[1]-P.R[1])*0.035+(P.L[0]-P.R[0])*0.02;Coach.tw+=(tgt-Coach.tw)*Math.min(1,dt*14);
-  const tw=Coach.tw,cs=Math.cos(tw*2.2);
+  const tgt=(P.L[1]-P.R[1])*0.035+(P.L[0]-P.R[0])*0.02;C.tw+=(tgt-C.tw)*Math.min(1,dt*14);
+  const tw=C.tw,cs=Math.cos(tw*2.2);
   const X=cx+sway,Y=cy+dip;
-  const pt=(tw*-6+Math.sin(ph*PI)*0.6);Coach.ponyV+=(pt-Coach.pony)*90*dt;Coach.ponyV*=Math.pow(0.02,dt);Coach.pony+=Coach.ponyV*dt;
+  const pt=(tw*-6+Math.sin(ph*PI)*0.6);C.ponyV+=(pt-C.pony)*90*dt;C.ponyV*=Math.pow(0.02,dt);C.pony+=C.ponyV*dt;
   const sw=0.66*u*cs,hipY=Y+2.0*u,col=opts.gold>0.05?NEON.gold:NEON.pink;
   g.save();
   // legs (stance, knees flex with the beat)
@@ -85,7 +85,7 @@ function drawCoach(g,cx,cy,u,st,opts){
   g.strokeStyle=col;g.globalAlpha=0.7;g.beginPath();g.moveTo(X-0.38*u*cs,hipY-0.55*u);g.lineTo(X-0.12*u*cs,hipY-0.25*u);g.moveTo(X+0.38*u*cs,hipY-0.55*u);g.lineTo(X+0.12*u*cs,hipY-0.25*u);g.stroke();g.globalAlpha=1;
   g.fillStyle=col;g.globalAlpha=0.35+0.65*pulse;g.beginPath();g.arc(X+0.3*u*cs,Y+0.55*u,0.1*u,0,7);g.fill();g.globalAlpha=1;
   // head
-  const nod=pulse*0.1*u+Math.sin(ph*PI*2)*0.03*u,hx=X+tw*u*0.5,hy=Y-0.92*u+nod,hr_=0.5*u,pa=Coach.pony*0.25;
+  const nod=pulse*0.1*u+Math.sin(ph*PI*2)*0.03*u,hx=X+tw*u*0.5,hy=Y-0.92*u+nod,hr_=0.5*u,pa=C.pony*0.25;
   g.strokeStyle=NEON.red;g.lineCap='round';
   g.globalCompositeOperation='lighter';g.globalAlpha=0.3;g.lineWidth=0.45*u;g.beginPath();g.moveTo(hx,hy-0.2*u);g.quadraticCurveTo(hx+Math.sin(pa+0.8)*0.9*u,hy-0.55*u,hx+Math.sin(pa+0.4)*1.0*u,hy+0.5*u);g.stroke();g.globalAlpha=1;g.globalCompositeOperation='source-over';
   g.lineWidth=0.2*u;g.beginPath();g.moveTo(hx,hy-0.2*u);g.quadraticCurveTo(hx+Math.sin(pa+0.8)*0.9*u,hy-0.55*u,hx+Math.sin(pa+0.4)*1.0*u,hy+0.5*u);g.stroke();
@@ -109,11 +109,11 @@ function drawCoach(g,cx,cy,u,st,opts){
     g.globalCompositeOperation='lighter';const gg=g.createRadialGradient(wx,wy,0,wx,wy,0.5*u);gg.addColorStop(0,'rgba(25,240,255,.7)');gg.addColorStop(1,'rgba(25,240,255,0)');g.fillStyle=gg;g.beginPath();g.arc(wx,wy,0.5*u,0,7);g.fill();g.globalCompositeOperation='source-over';
     g.beginPath();g.arc(wx,wy,0.24*u,0,7);g.fillStyle=NEON.cyan;g.fill();g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,0.04*u);g.stroke();
     hands[a]=[wx,wy];
-    const tr=Coach.trail[a];tr.push([wx,wy,st]);while(tr.length>7||(tr.length&&st-tr[0][2]>0.18))tr.shift();
+    const tr=C.trail[a];tr.push([wx,wy,st]);while(tr.length>7||(tr.length&&st-tr[0][2]>0.18))tr.shift();
     if(tr.length>1){g.globalCompositeOperation='lighter';g.lineCap='round';
       for(let i=1;i<tr.length;i++){const f=i/tr.length,dx=tr[i][0]-tr[i-1][0],dy=tr[i][1]-tr[i-1][1];if(dx*dx+dy*dy<4)continue;g.strokeStyle=opts.gold>0.05?NEON.gold:NEON.cyan;g.globalAlpha=f*0.55;g.lineWidth=0.34*u*f;g.beginPath();g.moveTo(tr[i-1][0],tr[i-1][1]);g.lineTo(tr[i][0],tr[i][1]);g.stroke()}
       g.globalAlpha=1;g.globalCompositeOperation='source-over'}
   }
-  Coach.hands=hands;Coach.head=[hx,hy];Coach.sh=[X,Y];
+  C.hands=hands;C.head=[hx,hy];C.sh=[X,Y];
   g.restore();
 }

@@ -72,27 +72,17 @@ function autoSections(kicks,dur){
   if(seg[seg.length-1][1]<dur)out.push([seg[seg.length-1][1],dur,'outro']);
   return out;
 }
-/* THE MOVE RULES (from T Money's footage): steady kicks = BOTH arms together, up / down alternating each kick;
-   kickroll runs = fast hand-to-hand L,R,L,R hitting every kick; first kick after a break (and drops) = overhead + slam (gold). */
+/* THE MOVE RULES (T Money footage + kickroll write-ups): only KICKS are charted.
+   steady kick = BOTH arms punch down together (lane 1 = both lanes at once); kickroll run = fast hand-to-hand L,R,L,R on every roll kick. */
 function assignMoves(kept,P){
-  const notes=[];let arm=0,prev=-9,prevRoll=false,flip=0,sinceOver=0;
+  const notes=[];let arm=0,prev=-9,prevRoll=false;
   for(const c of kept){
-    const after=c.t-prev>1.5;let n;
+    let n;
     if(c.roll){
       if(!(prevRoll&&c.t-prev<0.75*P))arm=0; // each roll run starts on the left hand
       n={t:c.t,lane:arm?2:0,kind:'roll',dir:'down',gold:false};arm^=1;prevRoll=true;
-    }else{
-      prevRoll=false;
-      if(after||sinceOver>=16){n={t:c.t,lane:1,kind:'over',dir:'down',gold:true};sinceOver=0;flip=1}
-      else{n={t:c.t,lane:1,kind:'both',dir:flip?'up':'down',gold:false};flip^=1;sinceOver++}
-    }
+    }else{prevRoll=false;n={t:c.t,lane:1,kind:'both',dir:'down',gold:false}}
     n.done=false;n.res=null;notes.push(n);prev=c.t;
-  }
-  // roll finishers: last note of a run of >=6 is gold
-  for(let i=0;i<notes.length;){
-    if(notes[i].kind!=='roll'){i++;continue}
-    let j=i;while(j+1<notes.length&&notes[j+1].kind==='roll'&&notes[j+1].t-notes[j].t<0.75*P)j++;
-    if(j-i+1>=6)notes[j].gold=true;i=j+1;
   }
   return notes;
 }

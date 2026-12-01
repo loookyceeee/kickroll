@@ -1,6 +1,6 @@
 import asyncio, json, sys, collections
 from playwright.async_api import async_playwright
-URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8777/'
 SH='/workspace/kickroll-ref/shots/'
 SIM='''(mode)=>{const ns=KR.chart.notes;let i=0;window._simDone=false;
  (function loop(){const st=KR.songTime();
@@ -14,6 +14,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(channel='chrome',args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'])
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,permissions=['camera'])
+        await ctx.add_init_script("localStorage.setItem('kr_seen','1')")
         pg=await ctx.new_page();errs=[]
         pg.on('pageerror',lambda e:errs.append('pageerror:'+str(e)+' '+(e.stack or '')[:300]))
         pg.on('console',lambda m:errs.append('console:'+m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)

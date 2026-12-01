@@ -1,120 +1,155 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#05010a">
+<meta name="theme-color" content="#0a0204">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23ff1e3c%27/%3E%3Cpath d=%27M8 6h6v20H8zM14 16l10-10v8L18 20l6 6h-8z%27 fill=%27%23ffe600%27/%3E%3C/svg%3E">
 <title>KICKROLL · Reckless Raves</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <style>
+:root{--red:#ff1e3c;--yel:#ffe600;--cy:#00e5ff;--pk:#ff2a8a;--blk:#0a0204;--H:Anton,Impact,"Haettenschweiler","Arial Narrow Bold","Arial Black",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#05010a;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--blk);color:#fff;font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
 .hidden{display:none!important}
-.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));text-align:center;touch-action:pan-y}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));text-align:center;touch-action:pan-y}
 button{font:inherit;color:#fff;cursor:pointer;touch-action:manipulation;border:0;background:none}
-button:active{transform:scale(.97)}
-.logo{font-style:italic;font-weight:900;letter-spacing:3px;line-height:.9;background:linear-gradient(95deg,#19f0ff,#ff2a6d 55%,#ff1f3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ff2a6daa)}
-.tag{color:#ff9ac0;font-size:12px;letter-spacing:4px;font-weight:700;text-transform:uppercase}
-.cta{font-size:20px;font-weight:900;letter-spacing:3px;padding:16px 34px;border-radius:40px;background:linear-gradient(95deg,#ff2a6d,#ff1f3d);box-shadow:0 0 28px #ff2a6dbb,inset 0 0 0 2px #ffffff55;text-transform:uppercase}
-.cta.sm{font-size:16px;padding:12px 26px}
-.ghost{padding:11px 16px;border-radius:30px;border:2px solid #ff2a6d88;background:#18000a99;font-size:14px;font-weight:700}
-.ghost.on{border-color:#19f0ff;box-shadow:0 0 14px #19f0ff66}
-#title{justify-content:flex-end;gap:12px;background:linear-gradient(180deg,#05010a00 35%,#05010acc 75%)}
-#title .logo{font-size:min(17vw,76px)}
-#title p{max-width:360px;margin:0 0 6px;color:#e8d0dc;font-size:14px;line-height:1.4}
-#menu{position:fixed;left:0;right:0;bottom:0;max-height:62vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0a0214cc,#05010aee 30%);border-top:2px solid #ff2a6d;box-shadow:0 -6px 30px #ff2a6d44;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px 12px calc(10px + env(safe-area-inset-bottom));touch-action:pan-y}
+.H{font-family:var(--H);font-weight:400;text-transform:uppercase}
+/* bold skewed buttons with hard shadows */
+.cta{font-family:var(--H);font-size:26px;letter-spacing:2px;text-transform:uppercase;color:#000;background:var(--yel);padding:12px 30px 10px;border:4px solid #000;transform:skewX(-8deg);box-shadow:6px 6px 0 var(--red),6px 6px 0 3px #000;transition:transform .06s,box-shadow .06s}
+.cta:active{transform:skewX(-8deg) translate(4px,4px);box-shadow:2px 2px 0 var(--red),2px 2px 0 3px #000}
+.cta.sm{font-size:21px;padding:9px 22px 7px}
+.ghost{font-family:var(--H);font-size:16px;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:#000;padding:8px 14px 6px;border:3px solid #fff;transform:skewX(-8deg);box-shadow:4px 4px 0 #000,4px 4px 0 2px var(--pk);white-space:nowrap}
+.ghost:active{transform:skewX(-8deg) translate(3px,3px);box-shadow:1px 1px 0 #000}
+.ghost.on{background:var(--cy);color:#000;border-color:#000;box-shadow:4px 4px 0 var(--red)}
+.tape{height:18px;width:calc(100% + 40px);margin:0 -20px;background:repeating-linear-gradient(-45deg,var(--yel) 0 16px,#111 16px 32px);border-top:3px solid #000;border-bottom:3px solid #000}
+/* title */
+#title{justify-content:flex-end;gap:10px;background:linear-gradient(180deg,#0a020400 18%,#0a0204e6 62%);padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.tagline{font-family:var(--H);letter-spacing:3px;font-size:15px;color:#000;background:var(--yel);padding:4px 12px 2px;transform:rotate(-2deg);text-transform:uppercase;border:3px solid #000}
+.logo{font-family:var(--H);text-transform:uppercase;line-height:.82;color:var(--red);-webkit-text-stroke:5px #000;paint-order:stroke fill;text-shadow:5px 6px 0 var(--yel),5px 6px 0 #000;transform:rotate(-4deg) skewX(-6deg);font-size:min(30vw,150px);margin:6px 0 4px}
+.logo i{font-style:normal;color:#fff}
+.sub{font-family:var(--H);font-size:19px;letter-spacing:2px;text-transform:uppercase;text-shadow:3px 3px 0 #000;line-height:1.15}
+.sub b{color:var(--yel);font-weight:400}.sub em{font-style:normal;color:var(--pk)}
+#title .row2{display:flex;gap:14px;align-items:center;margin-top:8px}
+/* menu */
+#menu{position:fixed;left:0;right:0;bottom:0;max-height:64vh;display:flex;flex-direction:column;background:#0a0204f2;border-top:5px solid var(--yel);box-shadow:0 -5px 0 #000;padding:0 12px calc(10px + env(safe-area-inset-bottom));touch-action:pan-y}
+#menu::before{content:"";display:block;height:14px;margin:0 -12px 8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#111 14px 28px);border-bottom:3px solid #000}
 #menuTop{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}
-#menuTop .logo{font-size:24px}
-#songs{overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:2px 1px 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.song{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:16px;background:linear-gradient(95deg,#1d0630,#12031e);border:2px solid #ffffff18;width:100%}
-.song .ic{flex:0 0 46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(135deg,#ff2a6d,#7a0a5a);box-shadow:0 0 14px #ff2a6d77}
-.song.demo .ic{background:linear-gradient(135deg,#19f0ff,#2a5aff)}
-.song.own .ic{background:linear-gradient(135deg,#ffd23f,#ff7a1f)}
-.song .t{font-weight:900;font-size:16px;line-height:1.15}.song .a{font-size:12px;color:#d9a8c0}
-.song .meta{font-size:11px;color:#19f0ff;margin-top:3px;letter-spacing:.5px}
-.song.sel{border-color:#ff2a6d;box-shadow:0 0 18px #ff2a6d88,inset 0 0 22px #ff2a6d22;background:linear-gradient(95deg,#3a0a44,#1d0630)}
-.song .badge{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:1.5px;padding:4px 8px;border-radius:20px;background:#ffd23f;color:#2a0a00;white-space:nowrap}
-#menuRow{display:flex;gap:8px;align-items:center;margin-top:6px}
+#menuTop .logo{font-size:34px;-webkit-text-stroke:3px #000;text-shadow:3px 3px 0 var(--yel),3px 3px 0 #000;margin:0;transform:rotate(-2deg) skewX(-6deg)}
+.step{font-family:var(--H);font-size:14px;letter-spacing:2px;color:var(--yel);text-align:left;margin:4px 2px 4px;text-transform:uppercase}
+.step span{display:inline-block;background:var(--red);color:#fff;border:2px solid #000;padding:0 7px;margin-right:6px;transform:skewX(-8deg)}
+#songs{overflow-y:auto;flex:1;min-height:60px;display:flex;flex-direction:column;gap:8px;padding:2px 6px 8px 2px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.song{display:flex;align-items:stretch;gap:0;text-align:left;width:100%;background:#1a0a0e;border:3px solid #000;box-shadow:5px 5px 0 #000,5px 5px 0 2px #5a1a24;transform:skewX(-3deg);padding:0;overflow:hidden}
+.song .ic{flex:0 0 52px;display:flex;align-items:center;justify-content:center;font-family:var(--H);font-size:30px;background:var(--red);color:#fff;border-right:3px solid #000}
+.song.demo .ic{background:var(--cy);color:#000}.song.own .ic{background:var(--pk)}
+.song .tx{padding:8px 12px 7px;flex:1;min-width:0}
+.song .t{font-family:var(--H);font-size:21px;letter-spacing:1px;text-transform:uppercase;line-height:1.05}
+.song .a{font-size:11px;color:#c9a0aa;letter-spacing:.5px;font-weight:800;margin-top:1px}
+.song .meta{font-size:10px;color:var(--cy);margin-top:3px;letter-spacing:.6px;text-transform:uppercase}
+.song.sel{background:var(--yel);color:#000;box-shadow:5px 5px 0 var(--red),5px 5px 0 2px #000}
+.song.sel .a{color:#4a2a00}.song.sel .meta{color:#7a0014}
+.song .badge{position:absolute;display:none}
+#menuRow{display:flex;gap:10px;align-items:center;margin-top:8px;justify-content:space-between}
 #menuRow .cta{flex:1}
-#diffRow{display:flex;gap:6px;align-items:center;font-size:12px;color:#ffb3cf;margin:2px 2px 4px}
-#info{font-size:12px;color:#ffb3cf;min-height:16px;margin:2px 2px 0;text-align:left}
-.seg{display:flex;border-radius:20px;overflow:hidden;border:2px solid #ff2a6d88}
-.seg button{padding:5px 14px;font-weight:800;font-size:12px;background:#18000a99}.seg button.on{background:#ff2a6d}
-.modal{position:fixed;inset:0;background:#05010aee;display:flex;align-items:flex-end;justify-content:center;z-index:20;touch-action:pan-y}
-.sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,#1a0526,#0a0214);border-radius:22px 22px 0 0;border:2px solid #ff2a6d88;border-bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-.sheet h2{margin:0 0 10px;font-size:20px;letter-spacing:2px;font-style:italic}
-.row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;flex-wrap:wrap;text-align:left}
-.row label{min-width:96px;color:#ff9ac0;font-weight:700}
-.row input[type=range]{flex:1;min-width:120px;accent-color:#ff2a6d}
-.row .val{min-width:56px;text-align:right}
-.row small{color:#c9a0b4;font-size:11px;flex-basis:100%}
-select{font:inherit;color:#fff;background:#18000a;border:2px solid #ff2a6d;border-radius:10px;padding:7px}
-input[type=checkbox]{width:22px;height:22px;accent-color:#ff2a6d}
-.help ol{text-align:left;padding-left:20px;margin:0 0 14px;font-size:14px;line-height:1.45;color:#eed}
-.help b{color:#ff6fa1}.help .c{color:#19f0ff;font-weight:800}
-#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:92vw;background:#18000acc;border:2px solid #ff2a6d;border-radius:22px;padding:7px 16px;font-size:13px;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s}
+#diffRow{display:flex;gap:8px;align-items:center;font-family:var(--H);font-size:14px;letter-spacing:1.5px;color:#fff;margin:2px 2px 6px;text-transform:uppercase}
+#info{font-size:11px;color:#ddb;min-height:15px;margin:2px 2px 0;text-align:left;font-weight:800;letter-spacing:.3px}
+.seg{display:flex;border:3px solid #fff;transform:skewX(-8deg)}
+.seg button{padding:3px 12px 1px;font-family:var(--H);font-size:15px;letter-spacing:1px;background:#000}.seg button.on{background:var(--yel);color:#000}
+/* modals */
+.modal{position:fixed;inset:0;background:#000000e6;display:flex;align-items:flex-end;justify-content:center;z-index:20;touch-action:pan-y}
+.sheet{width:100%;max-width:520px;max-height:94vh;overflow-y:auto;background:#12060a;border:5px solid var(--yel);border-bottom:0;padding:0 18px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;box-shadow:0 0 0 4px #000}
+.sheet::before{content:"";display:block;height:14px;margin:0 -18px 12px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#111 14px 28px);border-bottom:3px solid #000}
+.sheet h2{margin:0 0 10px;font-family:var(--H);font-weight:400;font-size:34px;letter-spacing:2px;text-transform:uppercase;color:var(--yel);text-shadow:3px 3px 0 var(--red);line-height:1}
+.row{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14px;flex-wrap:wrap;text-align:left}
+.row label{min-width:100px;font-family:var(--H);font-size:17px;letter-spacing:1px;color:var(--cy);text-transform:uppercase}
+.row input[type=range]{flex:1;min-width:120px;accent-color:var(--red)}
+.row .val{min-width:56px;text-align:right;font-weight:800}
+.row small{color:#bba;font-size:11px;flex-basis:100%;font-family:Arial,sans-serif;font-weight:700}
+select{font:inherit;font-weight:800;color:#fff;background:#000;border:3px solid var(--yel);padding:6px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+/* tutorial */
+#mHelp .sheet{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#tutCan{width:100%;height:min(54vh,330px);display:block;border:4px solid #000;box-shadow:5px 5px 0 var(--pk);background:#0c0306;position:static}
+#tutHead{font-family:var(--H);font-size:30px;letter-spacing:1.5px;line-height:1.05;margin:12px 0 4px;text-transform:uppercase;text-align:left}
+#tutHead em{font-style:normal;color:var(--yel)}
+#tutTxt{font-family:Arial,sans-serif;font-weight:800;font-size:15px;line-height:1.4;text-align:left;color:#f2e8ea;min-height:84px}
+#tutTxt b{color:var(--yel)}#tutTxt .p{color:var(--pk)}#tutTxt .c{color:var(--cy)}
+#tutSetup{display:none;text-align:left;font-family:Arial,sans-serif;font-weight:800;font-size:15px;line-height:1.35}
+#tutSetup li{margin:0 0 9px}
+#tutSetup .n{font-family:var(--H);background:var(--red);border:2px solid #000;padding:0 8px;margin-right:6px}
+.dots{display:flex;gap:8px;justify-content:center;margin:8px 0 6px}
+.dots i{width:30px;height:10px;background:#333;border:2px solid #000;transform:skewX(-20deg)}.dots i.on{background:var(--yel)}
+.tutBtns{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* toast */
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%) rotate(-1deg);max-width:92vw;background:var(--yel);color:#000;border:3px solid #000;box-shadow:4px 4px 0 var(--red);padding:5px 14px 3px;font-family:var(--H);letter-spacing:1px;font-size:16px;text-transform:uppercase;z-index:30;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.on{opacity:1}
-#end{justify-content:center;background:radial-gradient(circle at 50% 30%,#3a0a3ecc,#05010af0 75%);gap:6px;overflow-y:auto}
-#end .st{display:flex;gap:6px;margin:6px 0 2px}
-.star{font-size:min(15vw,66px);color:#ffffff22;transform:scale(.2);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
-.star.on{color:#ffd23f;text-shadow:0 0 22px #ffd23f;transform:scale(1);opacity:1}
+/* end */
+#end{justify-content:center;background:radial-gradient(circle at 50% 28%,#4a0a14ee,#0a0204f5 75%);gap:2px;overflow-y:auto}
+#end .st{display:flex;gap:4px;margin:4px 0 0}
+.star{font-size:min(15vw,66px);color:#2a2a2a;-webkit-text-stroke:3px #000;transform:scale(.2);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
+.star.on{color:var(--yel);transform:scale(1) rotate(-6deg);opacity:1;text-shadow:3px 4px 0 var(--red)}
 .star.off{transform:scale(1);opacity:1}
-#eGrade{font-size:min(30vw,130px);font-weight:900;font-style:italic;line-height:1;background:linear-gradient(180deg,#fff,#ffd23f 50%,#ff2a6d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #ff2a6d)}
-#eTitle{font-weight:900;font-size:15px;color:#ff9ac0;letter-spacing:2px;text-transform:uppercase}
-#eScore{font-size:44px;font-weight:900}
+#eGrade{font-family:var(--H);font-size:min(40vw,180px);line-height:.95;color:var(--red);-webkit-text-stroke:5px #000;paint-order:stroke fill;text-shadow:6px 7px 0 var(--yel),6px 7px 0 #000;transform:rotate(-5deg)}
+#eTitle{font-family:var(--H);font-size:20px;letter-spacing:2px;color:#000;background:var(--yel);padding:3px 12px 1px;border:3px solid #000;transform:rotate(-1.5deg);text-transform:uppercase}
+#eScore{font-family:var(--H);font-size:56px;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:4px 4px 0 var(--red);line-height:1.1}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;width:min(100%,420px)}
-.grid div{background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:8px 2px}
-.grid b{display:block;font-size:20px}.grid span{font-size:10px;letter-spacing:1px;color:#ff9ac0;text-transform:uppercase}
-#eNote{font-size:13px;color:#19f0ff;min-height:18px}
-.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.grid div{background:#000;border:3px solid #fff;padding:6px 2px 4px;transform:skewX(-6deg)}
+.grid b{display:block;font-family:var(--H);font-weight:400;font-size:26px;color:var(--yel)}.grid span{font-family:var(--H);font-size:12px;letter-spacing:1.5px;color:var(--cy);text-transform:uppercase}
+#eNote{font-family:var(--H);font-size:17px;letter-spacing:1px;color:var(--cy);min-height:20px;text-transform:uppercase}
+.btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 </style></head><body>
 <canvas id="c"></canvas>
 <video id="v" playsinline muted autoplay></video>
 <div id="toast"></div>
 
 <div id="title" class="ov">
-  <div class="tag">Reckless Raves presents</div>
-  <div class="logo">KICK<br>ROLL</div>
-  <div class="tag" style="color:#19f0ff">hardstyle arm-dance game</div>
-  <p>Copy the coach. Hit the moves on the kicks. Your phone camera sees your arms.</p>
-  <button id="bStart" class="cta">Tap to start</button>
+  <div class="tagline">Reckless Raves presents</div>
+  <div class="logo">KICK<br><i>ROLL</i></div>
+  <div class="sub"><b>Hit the kicks.</b> <em>Roll the rolls.</em></div>
+  <div class="tape" style="margin-top:6px"></div>
+  <div class="row2"><button id="bStart" class="cta">Start</button></div>
 </div>
 
 <div id="menu" class="hidden">
   <div id="menuTop"><div class="logo">KICKROLL</div>
-    <div style="display:flex;gap:6px"><button id="bHelp" class="ghost">How to play</button><button id="bSet" class="ghost">⚙</button></div></div>
+    <div style="display:flex;gap:8px"><button id="bHelp" class="ghost">How to play</button><button id="bSet" class="ghost">⚙</button></div></div>
+  <div class="step"><span>1</span>Pick a track</div>
   <div id="songs"></div>
-  <div id="diffRow" class="hidden"><span>Auto-chart difficulty</span><div class="seg"><button data-d="easy">Easy</button><button data-d="hard">Hard</button></div></div>
+  <div id="diffRow" class="hidden"><span>Auto-chart</span><div class="seg"><button data-d="easy">Easy</button><button data-d="hard">Hard</button></div></div>
   <div id="info">Pick a track.</div>
+  <div class="step"><span>2</span>Camera (optional)<span style="background:#222;margin-left:8px">3</span>Play</div>
   <div id="menuRow"><button id="bCam" class="ghost">📷 Camera off</button><button id="bPlay" class="cta sm">▶ Play</button></div>
   <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden">
 </div>
 
 <div id="mSet" class="modal hidden"><div class="sheet">
-  <h2>SETTINGS</h2>
+  <h2>Settings</h2>
   <div class="row"><label>Camera</label><select id="selCam"><option value="user">Front (mirrored)</option><option value="environment">Rear</option></select><button id="bCal" class="ghost">Calibrate</button></div>
   <div class="row"><label>Sensitivity</label><input id="rSens" type="range" min="1" max="10" step="1"><span class="val" id="vSens"></span><small>Higher = smaller arm movements count as strikes.</small></div>
   <div class="row"><label>Latency</label><input id="rOff" type="range" min="-200" max="500" step="10"><span class="val" id="vOff"></span><small>If your hits land early/late, nudge this.</small></div>
-  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"><small>Roll notes: any hand can hit any note (off in Pro). Steady kicks: one arm alone earns GOOD at most.</small></div>
-  <div class="row"><label>Pro</label><input id="cPro" type="checkbox"><small>Strict: right hand on every roll note, both arms together on steady kicks, correct up/down.</small></div>
-  <div class="row"><label>Camera corner</label><input id="cCpv" type="checkbox"><small>Small camera preview with skeleton in the corner (tap it in-game to toggle).</small></div>
+  <div class="row"><label>Either arm</label><input id="cEither" type="checkbox"><small>Kick rolls: any hand can hit any gem (off in Pro). Steady kicks: one arm alone earns GOOD at most.</small></div>
+  <div class="row"><label>Pro</label><input id="cPro" type="checkbox"><small>Strict: the right hand on every roll gem, both arms together on steady kicks.</small></div>
+  <div class="row"><label>Camera corner</label><input id="cCpv" type="checkbox"><small>Small camera preview with skeleton (tap it in-game to toggle).</small></div>
   <div class="row"><label>Reduce flashing</label><input id="cFx" type="checkbox"><small>Turns off strobe and screen shake.</small></div>
   <div class="btns"><button id="bSetClose" class="cta sm">Done</button></div>
 </div></div>
 
-<div id="mHelp" class="modal hidden"><div class="sheet help">
-  <h2>HOW TO PLAY</h2>
-  <ol>
-   <li><b>Prop your phone up</b> at chest height, 1–1.5 m away, camera on you. Frame yourself <b>waist up</b> with room above your head. Turn the camera on, then calibrate (arms down, hold still).</li>
-   <li><b>Copy the coach.</b> The move cards scroll in from the right; hit each one when it reaches the cyan box.</li>
-   <li><span class="c">Steady kicks = BOTH arms together</span> — both up on the ▲ card, both down on the ▼ card, alternating on each kick.</li>
-   <li><span class="c">Kick rolls = fast hand to hand</span> — the small <b>L</b> / <b>R</b> dots: left, right, left, right on every roll kick, small quick pumps.</li>
-   <li><b>Gold cards ★</b> are worth double. The orange overhead card = both hands up high, then slam down on the kick.</li>
-   <li>No cards = no kicks. Breathe, nod your head, wait for the drop.</li>
-   <li>No camera? Tap the screen: left side = left arm, right side = right arm, middle = both.</li>
-   <li>iPhone: turn <b>silent mode off</b> and turn the volume up.</li>
+<div id="mHelp" class="modal hidden"><div class="sheet">
+  <h2>How to play</h2>
+  <canvas id="tutCan"></canvas>
+  <ol id="tutSetup">
+    <li><span class="n">1</span>Prop your phone <b style="color:#ffe600">1–1.5 m away</b>, camera on you, <b style="color:#ffe600">waist up</b> in frame with room above your head.</li>
+    <li><span class="n">2</span>Turn the camera on, then stand with <b style="color:#ffe600">arms down and hold still</b> for 2 seconds to calibrate.</li>
+    <li><span class="n">3</span>Copy the moves as the gems hit the glowing line. Only <b style="color:#ffe600">kicks</b> and <b style="color:#ff2a8a">kick rolls</b> — nothing else.</li>
+    <li><span class="n">4</span>No camera? <b style="color:#00e5ff">Tap the screen</b>: left side = left arm, right side = right arm, middle = both.</li>
+    <li><span class="n">5</span>iPhone: turn silent mode off, volume up.</li>
   </ol>
-  <div class="btns"><button id="bHelpClose" class="cta sm">Got it</button></div>
+  <div id="tutHead"></div>
+  <div id="tutTxt"></div>
+  <div class="dots" id="tutDots"></div>
+  <div class="tutBtns"><button id="tutPrev" class="ghost">◀ Back</button><button id="tutNext" class="cta sm">Next ▶</button></div>
 </div></div>
 
 <div id="end" class="ov hidden">
@@ -127,11 +162,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#ff2a6d}
   <div class="btns"><button id="bAgain" class="cta sm">Again</button><button id="bMenu" class="ghost">Songs</button></div>
 </div>
 
-<script src="charts/blow.js?v=4"></script>
-<script src="js/analysis.js?v=4"></script>
-<script src="js/pose.js?v=4"></script>
-<script src="js/coach.js?v=4"></script>
-<script src="js/game.js?v=4"></script>
-<script src="js/render.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
+<script src="charts/blow.js?v=6"></script>
+<script src="js/analysis.js?v=6"></script>
+<script src="js/pose.js?v=6"></script>
+<script src="js/coach.js?v=6"></script>
+<script src="js/game.js?v=6"></script>
+<script src="js/render.js?v=6"></script>
+<script src="js/hud.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
 </body></html>
