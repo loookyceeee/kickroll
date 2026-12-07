@@ -50,15 +50,25 @@ function drawPreview(){
 /* ---------- chart helpers: cues + rests ---------- */
 function prepareChart(ch){
   const ns=ch.notes,cues=[],rests=[];let lastCue=-99;
+  const nextAfter=t=>{for(const n of ns)if(n.t>=t-0.01)return n.t;return null};
+  if(ch.rests&&ch.rests.length){ // kick-free windows from the chart (auto-detected + manually reviewed)
+    for(const r of ch.rests){
+      const nt=nextAfter(r[1]),label=r[0]<0.5?'INTRO':(ch.dur&&r[1]>=ch.dur-0.2)||nt===null?'OUTRO':'REST';
+      const shownEnd=nt===null?r[1]:Math.max(r[0]+1.2,Math.min(r[1],nt-2.9));
+      if(shownEnd-r[0]>=0.9)rests.push([r[0],shownEnd,label,nt===null?r[1]:nt]);
+    }
+  }else{
+    for(let i=0;i<ns.length;i++){const n=ns[i],p=ns[i-1],gap=p?n.t-p.t:99;
+      if(!p&&n.t>3.5)rests.push([0.8,n.t-2.9,'INTRO',n.t]);
+      if(p&&gap>=3.4)rests.push([p.t+0.9,n.t-2.9,'REST',n.t])}
+    const last=ns[ns.length-1];if(last&&ch.dur&&ch.dur-last.t>4)rests.push([last.t+1.2,ch.dur,'OUTRO',ch.dur]);
+  }
   for(let i=0;i<ns.length;i++){
     const n=ns[i],p=ns[i-1],gap=p?n.t-p.t:99;
-    if(!p&&n.t>3.5)rests.push([0.8,n.t-1.4,'INTRO',n.t]);
-    if(p&&gap>=2.2&&n.t-1.2-(p.t+0.9)>1.5)rests.push([p.t+0.9,n.t-1.2,'REST',n.t]);
-    let run=0;if(n.kind==='roll'&&(!p||p.kind!=='roll'||gap>=0.6)){let j=i;while(ns[j+1]&&ns[j+1].kind==='roll'&&ns[j+1].t-ns[j].t<0.6)j++;run=j-i+1}
-    if(n.kind==='roll'&&run>=4&&(gap>=0.6)&&n.t-lastCue>3.5){cues.push({t:n.t,text:'KICKROLL!',sub:'FAST HAND TO HAND  L R L R',kind:'roll'});lastCue=n.t}
-    else if(n.kind==='both'&&(gap>=2.2||!p)&&n.t-lastCue>3.5){cues.push({t:n.t,text:'KICKS',sub:'BOTH ARMS PUNCH DOWN ON EACH KICK',kind:'kick'});lastCue=n.t}
+    let run=0;if(n.kind==='roll'&&(!p||p.kind!=='roll'||gap>=0.3)){let j=i;while(ns[j+1]&&ns[j+1].kind==='roll'&&ns[j+1].t-ns[j].t<0.3)j++;run=j-i+1}
+    if(n.kind==='roll'&&run>=4&&gap>=0.6&&n.t-lastCue>3.5){cues.push({t:n.t,text:'KICKROLL!',sub:'FAST HAND TO HAND  L R L R',kind:'roll'});lastCue=n.t}
+    else if(n.kind==='both'&&gap>=2.2&&n.t-lastCue>3.5){cues.push({t:n.t,text:'KICKS',sub:'BOTH ARMS PUNCH DOWN TOGETHER',kind:'kick'});lastCue=n.t}
   }
-  const last=ns[ns.length-1];if(last&&ch.dur&&ch.dur-last.t>4)rests.push([last.t+1.2,ch.dur,'OUTRO']);
   ch.cues=cues;ch.rests=rests;return ch;
 }
 const restAt=(ch,st)=>{if(!ch||!ch.rests)return null;for(const r of ch.rests)if(st>=r[0]&&st<r[1])return r;return null};
@@ -86,7 +96,7 @@ const LAY={u:40,y:0,port:true,cs:0};
 function layout(){
   const port=H>=W;LAY.port=port;
   HW=mkHW(0,0,W,H,port);
-  if(port){LAY.u=Math.min(W/9.4,H*0.043);LAY.y=H*0.152}else{LAY.u=H*0.06;LAY.y=H*0.12}
+  if(port){LAY.u=Math.min(W/8.8,H*0.047);LAY.y=H*0.15}else{LAY.u=H*0.06;LAY.y=H*0.12}
 }
 const zOf=(h,tt)=>1+tt*h.K,yOf=(h,z)=>h.horY+(h.hitY-h.horY)/z,hwOf=(h,z)=>h.nh/z;
 const laneXof=(h,l,z)=>h.cx+(l-1)*h.nh*0.5/z;
@@ -195,8 +205,8 @@ function drawHighway(h,st,notes,opts){
     if(fade<=0.01)continue;
     if(n.kind==='both'){
       const xl=laneXof(h,0,z),xr=laneXof(h,2,z),gw=h.nh*0.86/z;
-      g.globalAlpha=fade;g.fillStyle='#000';quad([xl,y-gw*0.11],[xr,y-gw*0.11],[xr,y+gw*0.11],[xl,y+gw*0.11]);g.fill();
-      g.fillStyle=miss?'#555':YEL;quad([xl,y-gw*0.07],[xr,y-gw*0.07],[xr,y+gw*0.07],[xl,y+gw*0.07]);g.fill();g.globalAlpha=1;
+      g.globalAlpha=fade;g.fillStyle='#000';quad([xl,y-gw*0.17],[xr,y-gw*0.17],[xr,y+gw*0.17],[xl,y+gw*0.17]);g.fill();
+      g.fillStyle=miss?'#555':YEL;quad([xl,y-gw*0.12],[xr,y-gw*0.12],[xr,y+gw*0.12],[xl,y+gw*0.12]);g.fill();g.fillStyle='rgba(255,255,255,.55)';quad([xl,y-gw*0.1],[xr,y-gw*0.1],[xr,y-gw*0.04],[xl,y-gw*0.04]);g.fill();g.globalAlpha=1;
       drawGem('K',xl,y,gw,fade);drawGem('K',xr,y,gw,fade);
     }else{
       const x=laneXof(h,n.lane,z),gw=h.nh*0.58/z;

@@ -45,8 +45,7 @@ function award(n,d,solo){
 function onStrike(a,big=true,over=false,dy=null){
   if(window.KR&&KR.hook)KR.hook(a,big,over,performance.now());
   const lane=a?2:0,now=performance.now();
-  FX.laneFlash[lane]=Math.max(FX.laneFlash[lane],0.6);
-  if(phase!=='play')return;
+  if(phase!=='play'){FX.laneFlash[lane]=Math.max(FX.laneFlash[lane],0.6);return}
   const tk=songTime()-S.off/1000,pro=S.pro,either=S.either&&!pro,arm=a?'R':'L';
   lastStrike[a]={t:tk,big,dy};
   const notes=chart.notes;let best=null,bd=9;
@@ -61,11 +60,13 @@ function onStrike(a,big=true,over=false,dy=null){
     }
     if(d<bd){bd=d;best=n}
   }
-  if(!best)return;
-  if(best.kind==='roll'){award(best,Math.abs(best.t-tk));return}
+  if(!best){FX.laneFlash[lane]=Math.max(FX.laneFlash[lane],0.6);return}
+  if(best.kind==='roll'){FX.laneFlash[lane]=Math.max(FX.laneFlash[lane],0.6);award(best,Math.abs(best.t-tk));return}
+  // STEADY KICK = ONE event: the two arms are collected on the same note and scored once at the shared (mean) time;
+  // no per-arm flash/feedback here, so both lanes light up together when the pair completes
   best.hits=best.hits||{};best.hits[arm]=tk;
   const o=best.hits[arm==='L'?'R':'L'];
-  if(o!=null&&Math.abs(o-tk)<=SOLO)award(best,Math.abs((o+tk)/2-best.t),false);
+  if(o!=null&&Math.abs(o-tk)<=SOLO){best.skew=Math.abs(o-tk);award(best,Math.abs((o+tk)/2-best.t),false)}
 }
 // per-frame: miss detection + single-arm timeouts + power drain
 function judgeTick(st,dt){

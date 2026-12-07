@@ -40,9 +40,9 @@ function drawCues(st){
     const lab=r[2]==='INTRO'?'GET READY':r[2]==='OUTRO'?'OUTRO':'BREAKDOWN – REST';
     chunk(lab,0,-h*0.08,Math.min(h*0.74,W*0.115),YEL,'center');
     g.restore();
-    const left=r[3]?r[3]-1.2-st:99;
+    const left=r[3]?r[3]-st:99;
     txt(r[2]==='OUTRO'?'THANKS FOR RAVING':'NO KICKS  ·  ARMS DOWN  ·  HEADBANG',W/2,y+h*0.62+10,Math.min(14,W*0.036),'#fff',0,'center',900);
-    if(left<4&&left>0)txt('KICKS BACK IN '+Math.ceil(left),W/2,y+h*0.62+34,Math.min(18,W*0.046),CYAN,10,'center',900);
+    if(left<4.2&&left>0)txt('KICKS BACK IN '+Math.max(1,Math.ceil(left-0.2)),W/2,y+h*0.62+34,Math.min(18,W*0.046),CYAN,10,'center',900);
     return;
   }
   for(const c of ch.cues||[]){
@@ -102,7 +102,7 @@ function drawFeedback(){
   const now=performance.now(),yy=HW.hitY+(H-HW.hitY)*0.5;
   if(FX.fb){const a=(now-FX.fb.t)/1000,L=0.5;if(a<L){const pop=a<0.08?0.6+0.4*(a/0.08)*1.6:1+0.1*Math.max(0,1-(a-0.08)/0.15);const sz=Math.min(50,W*0.13)*FX.fb.size;
     g.save();g.translate(W/2,yy);const sp=Math.min(1.25,pop);g.scale(sp,sp);if(FX.fb.txt==='MISS')g.rotate(Math.sin(a*60)*0.06*(1-a/L));g.globalAlpha=Math.min(1,(L-a)/0.18);chunk(FX.fb.txt,0,0,sz,FX.fb.col,'center','#000',0.16);g.restore()}}
-  if(FX.banner){const a=(now-FX.banner.t)/1000,L=1.0;if(a<L){const k=a<0.12?a/0.12:1,sz=Math.min(54,W*0.145);g.save();g.translate(W/2,HW.horY-H*0.01);g.rotate(-0.04);g.scale(0.7+0.3*k,0.7+0.3*k);g.globalAlpha=Math.min(1,(L-a)/0.3);chunk(FX.banner.txt,0,0,sz,FX.banner.col,'center',RED,0.18);g.restore()}}
+  if(FX.banner){const a=(now-FX.banner.t)/1000,L=1.0;if(a<L){const k=a<0.12?a/0.12:1,sz=Math.min(54,W*0.145);g.save();g.translate(W/2,HW.horY+(HW.hitY-HW.horY)*0.44);g.rotate(-0.04);g.scale(0.7+0.3*k,0.7+0.3*k);g.globalAlpha=Math.min(1,(L-a)/0.3);chunk(FX.banner.txt,0,0,sz,FX.banner.col,'center',RED,0.18);g.restore()}}
 }
 function drawCountdown(st){
   if(st>=0.6)return;
@@ -159,7 +159,7 @@ function frameBody(){
     if(playing&&G.pwOn>0||(playing&&G.mult>=3)){if(Math.random()<dt*14)for(const l of[0,2]){const sc=HW.nh/180;FX.parts.push({x:laneXof(HW,l,1)+(Math.random()-0.5)*HW.nh*0.3,y:HW.hitY,vx:(Math.random()-0.5)*40*sc,vy:-(120+Math.random()*200)*sc,l:0.35,m:0.35,c:G.pwOn>0?'#ffffff':'#ff7a00',r:12*sc,g:300,f:1})}}
     drawFXLayer(dt);
     if(playing){
-      judgeTick(st,dt);drawCues(st);drawFeedback();drawHUD(st);drawCountdown(st);drawPreview();
+      judgeTick(st,dt);if(!V.rest&&LAY.port)drawGuide(g,W-Math.min(104,W*0.26)-4,H*0.1,Math.min(104,W*0.26),st);drawCues(st);drawFeedback();drawHUD(st);drawCountdown(st);drawPreview();
       if(st>chartEnd){chart=keep;endGame();chart=ch}
     }
     g.restore();drawOverlays(dt);
@@ -207,6 +207,7 @@ function demoDraw(name,canvas,now){
     drawCoach(g,w/2,h*0.1,Math.min(w/9,h*0.062),st,{pulse,energy:name==='rest'?0.3:1},d.C);
     drawHighway(hw,st,D.notes,{pulse,laneFlash:lf,keepDone:true,dim:name==='rest'?0.6:0});
     if(name==='rest'){g.save();g.translate(w/2,h*0.62);g.rotate(-0.05);g.fillStyle='#000';g.fillRect(-w*0.46,-24,w*0.92,48);g.fillStyle=hazardPat();g.fillRect(-w*0.46,-24,w*0.92,6);g.fillRect(-w*0.46,18,w*0.92,6);chunk('BREAKDOWN – REST',0,0,26,YEL,'center');g.restore()}
+    if(name==='kick')drawGuide(g,w-Math.min(110,w*0.3)-6,6,Math.min(110,w*0.3),st,d.C);
     // label under coach
     if(name==='roll'){const on=Math.floor(st/0.2);for(const l of[0,2]){const act=(l===0)===(on%2===0)&&st>0.8&&st<2.8;g.fillStyle=act?(l===0?CYAN:PINK):'#222';g.fillRect(l===0?8:w-58,h*0.3,50,6)}}
   }finally{g=sg;chart=sch}

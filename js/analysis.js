@@ -3,74 +3,87 @@ let actx=null;
 function ensureAudio(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();return actx}
 const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
 
-async function lowpassed(buf){ // mono, 22.05kHz, 2x 150Hz low-pass
-  const sr=22050,oc=new OAC(1,Math.max(1,Math.ceil(buf.duration*sr)),sr);
-  const s=oc.createBufferSource();s.buffer=buf;
-  const f1=oc.createBiquadFilter(),f2=oc.createBiquadFilter();
-  f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=150;f1.Q.value=f2.Q.value=0.7;
-  s.connect(f1);f1.connect(f2);f2.connect(oc.destination);s.start();
-  const out=await oc.startRendering();return{y:out.getChannelData(0),sr};
+/* ---- v7 kick detector (mirrors tests/kickdetect.py) ----
+   40-120 Hz zero-phase band-pass -> |x| -> 8 ms mean -> 1 kHz envelope; a kick is an envelope hump; onset = 30 % leading-edge crossing
+   (linear interpolation = sub-millisecond), shifted back by LEAD to the audible attack (the pitch sweep enters the band ~35 ms late). */
+const KSR=24000,LEAD=0.035;
+async function monoSR(buf){
+  const oc=new OAC(1,Math.max(1,Math.ceil(buf.duration*KSR)),KSR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();
+  return (await oc.startRendering()).getChannelData(0);
 }
-const HOP=256,WIN=512;
-function fluxOf(y){
-  const n=Math.max(0,Math.floor((y.length-WIN)/HOP)),c=new Float32Array(n),fl=new Float32Array(n);
-  for(let i=0;i<n;i++){let s=0;const o=i*HOP;for(let j=0;j<WIN;j++){const v=y[o+j];s+=v*v}c[i]=Math.sqrt(Math.sqrt(s/WIN))}
-  for(let i=3;i<n;i++){const p=(c[i-1]+c[i-2]+c[i-3])/3;fl[i]=Math.max(0,c[i]-p)}
-  return fl;
+function biquad(type,f,fs,Q){
+  const w=2*Math.PI*f/fs,c=Math.cos(w),al=Math.sin(w)/(2*Q),a0=1+al;
+  const b=type==='low'?[(1-c)/2,1-c,(1-c)/2]:[(1+c)/2,-(1+c),(1+c)/2];
+  return{b0:b[0]/a0,b1:b[1]/a0,b2:b[2]/a0,a1:-2*c/a0,a2:(1-al)/a0};
 }
-function pickOnsets(fl,sr){
-  const n=fl.length,hs=HOP/sr,B=Math.round(1/hs),nb=Math.ceil(n/B)+1,bm=new Float32Array(nb);
-  for(let i=0;i<n;i++){const b=(i/B)|0;if(fl[i]>bm[b])bm[b]=fl[i]}
-  const sorted=Float32Array.from(fl).sort(),gmax=sorted[Math.floor(n*0.99)]||1e-9;
-  const out=[],R=3;
-  for(let i=R;i<n-R;i++){
-    const v=fl[i];if(v<0.06*gmax)continue;
-    let ok=true;for(let j=-R;j<=R&&ok;j++){if(j<0&&fl[i+j]>v)ok=false;if(j>0&&fl[i+j]>=v)ok=false}
-    if(!ok)continue;
-    const b=(i/B)|0,loc=Math.max(bm[b-1]||0,bm[b],bm[b+1]||0);
-    if(v<0.3*loc)continue;
-    const o={t:Math.max(0,(i*HOP+WIN/2)/sr-0.045),s:Math.min(1,v/gmax)}; // -45ms: window centre + envelope rise lag
-    const l=out[out.length-1];
-    if(l&&o.t-l.t<0.06){if(o.s>l.s)out[out.length-1]=o}else out.push(o);
+function runBq(x,q){let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=x[i],o=q.b0*v+q.b1*x1+q.b2*x2-q.a1*y1-q.a2*y2;x2=x1;x1=v;y2=y1;y1=o;x[i]=o}}
+function filtfilt(x,q){runBq(x,q);x.reverse();runBq(x,q);x.reverse()}
+function kickEnvelope(y){
+  const x=Float32Array.from(y);filtfilt(x,biquad('high',40,KSR,0.7071));filtfilt(x,biquad('low',120,KSR,0.7071));
+  const ms=KSR/1000,n=Math.floor(x.length/ms),blk=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<ms;j++)s+=Math.abs(x[i*ms+j]);blk[i]=s/ms}
+  const e=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let k=-4;k<4;k++){const j=i+k;if(j>=0&&j<n)s+=blk[j]}e[i]=s/8}
+  return e;
+}
+function kickHumps(e,dist=55,wlen=400,minprom=0.12){
+  const n=e.length,sorted=Float32Array.from(e).sort(),G=sorted[Math.floor(n*0.99)]||1e-9;
+  const loc=[];for(let i=1;i<n-1;i++)if(e[i]>e[i-1]&&e[i]>=e[i+1])loc.push(i);
+  loc.sort((a,b)=>e[b]-e[a]);
+  const taken=new Uint8Array(n),acc=[];
+  for(const i of loc){let ok=true;for(let j=Math.max(0,i-dist+1);j<Math.min(n,i+dist)&&ok;j++)if(taken[j])ok=false;if(!ok)continue;taken[i]=1;acc.push(i)}
+  acc.sort((a,b)=>a-b);const out=[];
+  for(const i of acc){
+    let l=i,lm=e[i];while(l>0&&i-l<wlen&&e[l-1]<e[i]){l--;lm=Math.min(lm,e[l])}
+    let r=i,rm=e[i];while(r<n-1&&r-i<wlen&&e[r+1]<e[i]){r++;rm=Math.min(rm,e[r])}
+    const prom=(e[i]-Math.max(lm,rm))/G;if(prom<minprom)continue;
+    let lo=i;while(lo>0&&e[lo-1]<e[lo]&&i-lo<80)lo--;
+    const thr=e[lo]+0.3*(e[i]-e[lo]);let j=lo;while(j<i&&e[j]<thr)j++;
+    const t=j>lo?(j-1+(thr-e[j-1])/Math.max(1e-12,e[j]-e[j-1])):lo;
+    out.push({t:t/1000-LEAD,s:prom,e:e[i]/G});
   }
   return out;
 }
+/* beat grid from the isolated main kicks (prominence >= 0.8, no neighbour within 280 ms): periodogram over 140-220 BPM, then weighted regression on the nearby kicks */
 function estimateGrid(on){
   if(on.length<8)return null;
+  // tempo seed: intervals between neighbouring kicks, folded by x1/x2/x4 into 140-220 BPM, strongest cluster (6 ms kernel)
+  const cand=[];for(let i=1;i<on.length;i++){const d=on[i].t-on[i-1].t;for(const m of[1,2,4]){const v=d*m;if(v>=0.2727&&v<=0.4286)cand.push(v)}}
+  let seed=0.375,bs=-1;for(let P=0.2727;P<=0.4286;P+=0.0005){let s=0;for(const v of cand){const z=(v-P)/0.006;s+=Math.exp(-0.5*z*z)}if(s>bs){bs=s;seed=P}}
   let best=null;
-  for(let P=0.2727;P<=0.4286;P+=0.00006){
+  for(let P=seed*0.97;P<=seed*1.03;P+=0.00006){
     let re=0,im=0,ws=0;
-    for(const o of on){const a=6.283185307*o.t/P;re+=o.s*Math.cos(a);im+=o.s*Math.sin(a);ws+=o.s}
+    for(const o of on){const a=6.283185307*o.t/P;re+=o.p*Math.cos(a);im+=o.p*Math.sin(a);ws+=o.p}
     const sc=Math.hypot(re,im)/ws;
     if(!best||sc>best.sc)best={sc,P,t0:(((Math.atan2(im,re)/6.283185307)*P)%P+P)%P};
   }
-  let {P,t0}=best;
-  for(const win of [0.05,0.04,0.035,0.035]){ // refine by weighted regression
+  let{P,t0}=best;
+  for(const win of[0.05,0.04,0.035,0.035]){
     let sw=0,sn=0,st=0,snn=0,snt=0;
     for(const o of on){const n=Math.round((o.t-t0)/P),e=o.t-(t0+n*P);if(Math.abs(e)>win)continue;
-      const w=o.s;sw+=w;sn+=w*n;st+=w*o.t;snn+=w*n*n;snt+=w*n*o.t}
+      const w=o.p;sw+=w;sn+=w*n;st+=w*o.t;snn+=w*n*n;snt+=w*n*o.t}
     const d=sw*snn-sn*sn;if(sw<4||Math.abs(d)<1e-9)break;
     P=(sw*snt-sn*st)/d;t0=(st-P*sn)/sw;
   }
   return{P,t0,bpm:60/P,score:best.sc};
 }
 async function analyse(buf){
-  const{y,sr}=await lowpassed(buf),on=pickOnsets(fluxOf(y),sr),grid=estimateGrid(on);
-  return{onsets:on,grid,dur:buf.duration};
+  const y=await monoSR(buf),e=kickEnvelope(y),onsets=kickHumps(e).map(o=>({t:o.t,p:o.s,e:o.e})),st=onsets.filter(o=>o.p>=STRONG);
+  const iso=st.filter((o,i)=>o.p>=0.5&&(i===0||o.t-st[i-1].t>0.28)&&(i+1===st.length||st[i+1].t-o.t>0.28));
+  return{onsets,grid:estimateGrid(iso),dur:buf.duration};
 }
-/* sections (visual choreography arc) derived from kick gaps: break = >=1.6 s without kicks, drop = dense, mid = calmer */
-function autoSections(kicks,dur){
-  const ks=kicks.filter(k=>k[1]>=0.25).map(k=>k[0]),out=[];if(!ks.length)return[[0,dur,'intro']];
-  let a=ks[0],last=ks[0];const seg=[];
-  for(let i=1;i<ks.length;i++){if(ks[i]-last>=1.6){seg.push([a,last+0.2]);a=ks[i]}last=ks[i]}seg.push([a,last+0.2]);
-  if(seg[0][0]>1)out.push([0,seg[0][0],'intro']);
-  seg.forEach((s,i)=>{
-    const n=ks.filter(t=>t>=s[0]&&t<s[1]).length,dens=n/Math.max(1,s[1]-s[0]);
-    out.push([s[0],s[1],dens>=2.4?'drop':'mid']);
-    if(i+1<seg.length)out.push([s[1],seg[i+1][0],'break']);
-  });
-  if(seg[seg.length-1][1]<dur)out.push([seg[seg.length-1][1],dur,'outro']);
-  return out;
+const STRONG=0.40;
+/* a kick is "live" when >= 5 strong kicks fall within a 1.5 s window around it (a groove, not a stray tick / bass note);
+   kick-free stretches >= 1 bar between live kicks are rests */
+function autoRests(strongT,dur,P){
+  const gap=1.5,need=5,t=strongT,live=[];
+  const cnt=(a,b)=>{let n=0;for(const u of t)if(u>=a&&u<=b)n++;return n};
+  for(const x of t)if(Math.max(cnt(x-1.5,x+0.001),cnt(x-0.75,x+0.75),cnt(x-0.001,x+1.5))>=need)live.push(x);
+  if(!live.length)return[[0,dur]];
+  const rests=[];let prev=0,first=true;
+  for(const x of live){if(x-prev>=gap)rests.push([first?prev:prev+0.3,x-0.4]);prev=x;first=false}
+  if(dur-prev>=gap)rests.push([prev+0.3,dur]);
+  return rests;
 }
 /* THE MOVE RULES (T Money footage + kickroll write-ups): only KICKS are charted.
    steady kick = BOTH arms punch down together (lane 1 = both lanes at once); kickroll run = fast hand-to-hand L,R,L,R on every roll kick. */
@@ -79,50 +92,54 @@ function assignMoves(kept,P){
   for(const c of kept){
     let n;
     if(c.roll){
-      if(!(prevRoll&&c.t-prev<0.75*P))arm=0; // each roll run starts on the left hand
+      if(!(prevRoll&&c.t-prev<=P))arm=0; // each roll run starts on the left hand
       n={t:c.t,lane:arm?2:0,kind:'roll',dir:'down',gold:false};arm^=1;prevRoll=true;
     }else{prevRoll=false;n={t:c.t,lane:1,kind:'both',dir:'down',gold:false}}
     n.done=false;n.res=null;notes.push(n);prev=c.t;
   }
   return notes;
 }
+/* sections for the visuals, derived from the rests */
+function sectionsFrom(rests,notes,dur){
+  const out=[];let prev=0;
+  const dens=(a,b)=>notes.filter(n=>n.t>=a&&n.t<b).length/Math.max(0.1,b-a);
+  const live=(a,b)=>out.push([+a.toFixed(2),+b.toFixed(2),a<2?'intro':dens(a,b)>=2.2?'drop':'mid']);
+  for(const r of rests){if(r[0]>prev+0.05)live(prev,r[0]);out.push([+r[0].toFixed(2),+r[1].toFixed(2),'break']);prev=r[1]}
+  if(prev<dur-0.05)live(prev,dur);
+  return out;
+}
+/* v7 chart: strong kick humps outside rests -> min spacing -> light beat-grid snap (real offsets kept) -> roll runs (even rolling pattern) vs steady kicks (local maximum) */
 function buildChart(an,diff){
-  const{onsets,grid,dur}=an;let mode='raw',conf=0,cand=[];
-  const ons=onsets.filter(o=>o.t>=0.5&&o.t<=dur-0.3);
-  const P=grid&&grid.P?grid.P:0.4;
-  if(grid&&grid.P){
-    const t0=grid.t0,q=P/4,tol=Math.min(0.035,0.35*q),tolB=Math.min(0.06,0.22*P);
-    for(const o of ons){
-      const x=(o.t-t0)/q,n=Math.round(x),d=Math.abs(x-n)*q,m=((n%4)+4)%4;
-      if(d<=tol){
-        const need=m===0?0.12:m===2?0.18:0.28; // beat / 8th / 16th positions: looser than before so runs and off-beat kicks survive
-        if(o.s>=need)cand.push({t:o.t,s:o.s,kind:m===0?'beat':'sub',n:Math.round(n/4),pos:m});
-      }else if(o.s>=0.55)cand.push({t:o.t,s:o.s,kind:'sub',n:-1,pos:-1}); // strong off-grid kick = roll kick
-      void tolB;
-    }
-    const beats=cand.filter(c=>c.kind==='beat');
-    cand=cand.filter(c=>c.s>=0.85||beats.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P)||cand.filter(k=>k!==c&&Math.abs(k.t-c.t)<=0.8*P).length>=2);
-    const nb=beats.filter(c=>cand.includes(c));
-    if(nb.length>=8){const span=nb[nb.length-1].n-nb[0].n+1;conf=nb.length/span}
-    if(conf>=0.6)mode='grid';
-    // kicks sitting on the 8th grid in a roll-heavy track mean beats are often empty: also accept grid if 8th-grid kicks dominate
-    if(mode!=='grid'){const g8=cand.filter(c=>c.pos===0||c.pos===2).length;if(cand.length>=16&&g8/cand.length>=0.8&&conf>=0.3)mode='grid'}
-  }
-  if(mode==='raw'){
-    cand=ons.filter(o=>o.s>=0.2).map(o=>({t:o.t,s:o.s,kind:'raw',n:Math.round(o.t/P),pos:-1}));
-    cand=cand.filter(c=>c.s>=0.85||cand.some(k=>k!==c&&Math.abs(k.t-c.t)<=1.6*P));
-  }
-  cand.sort((a,b)=>a.t-b.t);
-  const gap=diff==='easy'?0.16:0.085;
-  const pr=c=>(c.pos===0?3:c.pos===2?2:1)+c.s;
-  const pool=[...cand].sort((a,b)=>pr(b)-pr(a)),kept=[];
-  for(const c of pool){if(!kept.some(k=>Math.abs(k.t-c.t)<gap))kept.push(c)}
+  const{onsets,grid,dur}=an,P=grid&&grid.P?grid.P:0.375,t0=grid?grid.t0:0;
+  const strong=onsets.filter(o=>o.p>=STRONG&&o.t>0.5&&o.t<=dur-0.3);
+  const rests=autoRests(strong.map(o=>o.t),dur,P);
+  const inRest=t=>rests.some(r=>t>=r[0]&&t<r[1]);
+  const GAP=diff==='easy'?0.16:0.09;
+  const kept=[];
+  for(const o of strong.filter(o=>!inRest(o.t)).sort((a,b)=>b.p-a.p))if(!kept.some(k=>Math.abs(k.t-o.t)<GAP))kept.push({t:o.t,p:o.p});
   kept.sort((a,b)=>a.t-b.t);
-  // roll = kick sitting in a dense run (a neighbour closer than 0.75 beat); steady kicks have clear space around them
-  kept.forEach((c,i)=>{const a=kept[i-1],b=kept[i+1];c.roll=!!((a&&c.t-a.t<0.75*P)||(b&&b.t-c.t<0.75*P))});
-  const notes=assignMoves(kept,P);
-  const kicks=ons.filter(o=>o.s>=0.25).map(o=>[+o.t.toFixed(3),+o.s.toFixed(2)]);
-  return{notes,mode,conf,bpm:grid?grid.bpm:0,beat:P,t0:grid?grid.t0:0,kicks,sections:autoSections(kicks,dur),dur};
+  let mode='raw',conf=0;
+  if(grid){ // snap only when within 12 ms of a beat / 8th slot
+    let n=0;for(const k of kept){for(const sub of[1,2]){const q=P/sub,sl=t0+Math.round((k.t-t0)/q)*q;if(Math.abs(k.t-sl)<=0.012){k.t=sl;n++;break}}}
+    conf=kept.length?n/kept.length:0;mode='grid';
+  }
+  kept.sort((a,b)=>a.t-b.t);
+  const RUNMAX=0.21*(diff==='easy'?1.6:1),inrun=new Array(kept.length).fill(false);
+  for(let i=0;i<kept.length-1;){
+    let j=i;
+    while(j+1<kept.length&&kept[j+1].t-kept[j].t<=RUNMAX&&(j===i||(()=>{const r=(kept[j+1].t-kept[j].t)/(kept[j].t-kept[j-1].t);return r>=0.7&&r<=1.43})()))j++;
+    if(j-i+1>=4){for(let k=i;k<=j;k++)inrun[k]=true;i=j+1}else i++;
+  }
+  let fin=[];
+  kept.forEach((k,i)=>{
+    if(inrun[i]){fin.push({t:k.t,p:k.p,roll:true});return}
+    const nb=kept.filter((u,j)=>j!==i&&Math.abs(u.t-k.t)<=0.17);
+    if(k.p>=0.45&&nb.every(u=>k.p>u.p))fin.push({t:k.t,p:k.p,roll:false});
+  });
+  for(let i=0;i<fin.length-1;){const a=fin[i],b=fin[i+1];if(!a.roll&&!b.roll&&b.t-a.t<0.3)fin.splice(a.p<b.p?i:i+1,1);else i++}
+  const notes=assignMoves(fin,RUNMAX*1.2);
+  const kicks=onsets.filter(o=>o.p>=0.25&&!inRest(o.t)).map(o=>[+o.t.toFixed(3),+Math.min(1,o.p).toFixed(2)]);
+  return{notes,mode,conf,bpm:grid?grid.bpm:0,beat:P,t0:grid?((t0%P)+P)%P:0,kicks,sections:sectionsFrom(rests,notes,dur),rests:rests.map(r=>[+r[0].toFixed(2),+r[1].toFixed(2)]),dur};
 }
 async function makeDemo(){ // synthesised 165 BPM rawstyle: steady kicks, roll bars, 16th roll, kickless breakdown
   const sr=44100,bpm=165,bt=60/bpm,bars=28,dur=bars*4*bt+1.2;
